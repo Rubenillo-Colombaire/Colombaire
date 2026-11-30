@@ -23,6 +23,21 @@ const catalogue = [
 const rad = Math.PI / 180;
 const tilt = 41 * rad;
 
+// Decorative stars fill out the sky around the projected catalogue.
+function backgroundStars(width, height) {
+  const count = Math.min(320, Math.max(150, Math.round(width * height / 1250)));
+  let seed = 16491;
+  const next = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  return Array.from({length: count}, () => ({
+    x: next() * width,
+    y: (.02 + next() * .70) * height,
+    magnitude: 5.3 + next() * 2.7,
+  }));
+}
+
 export function projectStars(date, width, height, {lat = 39.279, lon = -.383} = {}) {
   const days = (date.valueOf() - Date.UTC(2000, 0, 1, 12)) / 86400000;
   const sidereal = ((280.46061837 + 360.98564736629 * days + lon) % 360) * rad;
@@ -31,7 +46,7 @@ export function projectStars(date, width, height, {lat = 39.279, lon = -.383} = 
   const sinTilt = Math.sin(tilt), cosTilt = Math.cos(tilt);
   const scale = Math.min(height * 1.10, width * .93);
   const center = width * (width > height * 1.55 ? .64 : .57);
-  const points = [];
+  const points = backgroundStars(width, height);
 
   for (const [ra, dec, magnitude] of catalogue) {
     const hourAngle = sidereal - ra * 15 * rad;
@@ -55,6 +70,16 @@ export function projectStars(date, width, height, {lat = 39.279, lon = -.383} = 
 
 export function paintStarField(ctx, points, seconds) {
   for (const { x, y, magnitude } of points) {
+    if (magnitude >= 5.3) {
+      const brightness = (8 - magnitude) / 2.7;
+      const shimmer = seconds === null ? 1 : .79 + .21 * Math.sin(seconds * 1.05 + x * .25 + y * .11);
+      const radius = .53 + brightness * .53;
+      ctx.fillStyle = "rgba(224, 238, 255, " + ((.30 + .55 * brightness) * shimmer) + ")";
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
     const brightness = Math.min(1, Math.max(.30, 1 - (magnitude - 1.7) * .17));
     const wave = seconds === null ? 1 : .5 + .5 * Math.sin(seconds * (1.2 + magnitude * .19) + x * .14 + y * .31);
     const twinkle = .07 + .93 * wave ** 1.75;

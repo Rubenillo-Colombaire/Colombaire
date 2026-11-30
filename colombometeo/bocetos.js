@@ -3,7 +3,7 @@ import { paintLightning, paintRain } from "./effects.js?v=8";
 import { renderTechnicalTable, renderTechnicalBlocks, renderScaleLegend } from "./tecnico.js?v=12";
 import { appendParts, cssRGB, valueColor } from "./escalas.js?v=13";
 import { searchMunicipalities, resolveMunicipality } from "./ubicacion.js";
-import { paintMeteors, paintStarField, projectStars } from "./sky.js?v=2";
+import { paintMeteors, paintStarField, projectStars } from "./sky.js?v=3";
 
 const defaultPlace = { label: "Valencia", lat: 39.470, lon: -.376 };
 const view = new URLSearchParams(location.search).get("vista");
@@ -308,7 +308,7 @@ function render(recenterHours = false) {
     panelArt.dataset.icon = icon;
     panelArt.dataset.clouds = String(icon === "luna-nubes");
   }
-  const nextNightKey = sky === "night" ? [row.stamp,dataset.timeZone,place.lat,place.lon].join("|") : icon;
+  const nextNightKey = sky.startsWith("night") ? [sky,row.stamp,dataset.timeZone,place.lat,place.lon].join("|") : icon;
   if (nightKey !== nextNightKey) {
     nightKey = nextNightKey;
     refreshPhoto();
@@ -814,7 +814,7 @@ function refreshPhoto(){
   photoCanvas.width=Math.round(width*ratio);
   photoCanvas.height=Math.round(height*ratio);
   const storm=photoSky==="storm", rainy=photoSky==="rain"||panelArt.dataset.icon==="lluvia-rayos";
-  const night=photoSky==="night" && starCtx && width && height;
+  const night=photoSky.startsWith("night") && starCtx && width && height;
   if(!night && !(photoCtx && (storm||rainy))) return;
   const ctx=night ? starCtx : photoCtx;
   let stars;
@@ -838,7 +838,7 @@ function refreshPhoto(){
     ctx.clearRect(0,0,width,height);
     if(night){
       paintStarField(ctx,stars,seconds);
-      paintMeteors(ctx,width,height,seconds);
+      if(photoSky==="night") paintMeteors(ctx,width,height,seconds);
     }else{
       if(rainy) paintRain(ctx,width,height,seconds,storm?260:215,storm,atlas);
       if(storm) paintLightning(ctx,width,height,seconds);
