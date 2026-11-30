@@ -1,0 +1,129 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+body {
+  --page: #eee9de; --ink: #182c24; --muted: #455c51;
+  --sheet: #f7f3e9; --hairline: #cfcdbf; --card: #ecece0;
+  --selected: #dfe8d9; --accent: #4d6b54; --gold: #ae8756;
+  margin: 0; background: var(--page); color: var(--ink);
+}
+body[data-product="colombometeo"] {
+  color-scheme: dark;
+  --page: #101d19; --ink: #eef0e5; --muted: #bacdc3;
+  --sheet: #182922; --hairline: #385145; --card: #20352b;
+  --selected: #294638; --accent: #8db6a0; --gold: #d9b47a;
+}
+button, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, select:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:disabled { cursor: wait; opacity: .7; }
+.weather-lab { width: min(calc(100% - 48px), 1080px); margin-inline: auto; padding-block: 26px 20px; }
+.masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--hairline); padding-bottom: 12px; }
+.brand { font: clamp(1.12rem, 2.6vw, 1.6rem) Georgia, serif; letter-spacing: .12em; }
+.masthead a { color: var(--muted); font-size: .83rem; text-underline-offset: 4px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 17px 14px; }
+.product-picker, .outlook-picker { display: inline-flex; flex: none; gap: 3px; background: var(--card); border: 1px solid var(--hairline); padding: 3px; border-radius: 8px; }
+.product-picker button, .outlook-picker button { min-height: 38px; border: 1px solid transparent; border-radius: 5px; padding: 5px 12px; background: transparent; color: var(--muted); font-size: .88rem; font-weight: 600; }
+.product-picker button[aria-pressed="true"], .outlook-picker button[aria-pressed="true"] { background: var(--sheet); border-color: var(--hairline); color: var(--ink); }
+.weather-controls { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.weather-controls button, .weather-controls select {
+  min-height: 44px; border-radius: 7px; padding: 6px 11px; border: 1px solid var(--hairline);
+  background: var(--sheet); color: var(--ink); font-size: .83rem; min-width: 0;
+}
+.weather-controls select { width: 122px; }
+
+.photo-panel {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 18px; border: 1px solid var(--gold);
+  color: #fffaf0; background: #213b38;
+}
+.weather-art, .weather-shade { position: absolute; inset: 0; pointer-events: none; }
+.weather-art { overflow: hidden; container-type: size; }
+.weather-art::before {
+  content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: max(100cqw, calc(100cqh * 2.25)); height: max(100cqh, calc(100cqw / 2.25));
+  background: url("sollana.webp") var(--sky-x, 0%) var(--sky-y, 0%) / 200% 300% no-repeat;
+}
+.weather-art[data-sky="partly"] { --sky-x: 100%; }
+.weather-art[data-sky="overcast"] { --sky-y: 50%; }
+.weather-art[data-sky="rain"] { --sky-x: 100%; --sky-y: 50%; }
+.weather-art[data-sky="storm"] { --sky-y: 100%; }
+.weather-art[data-sky="night"]::before { background: url("sollana-noche.webp") center / cover no-repeat; }
+.weather-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.weather-shade { background: linear-gradient(90deg, #091b16e0, #091b1673 50%, transparent 100%), linear-gradient(0deg,#081b15ea,transparent 40%,#0b1c1740); }
+[data-product="colombometeo"] .weather-shade { background: linear-gradient(90deg,#071c1ee6,#09222471 58%,transparent),linear-gradient(0deg,#091e20ef,transparent 42%,#06191933); }
+.photo-content { position: relative; display: flex; flex-direction: column; gap: 19px; min-height: 373px; padding: 22px 25px 20px; }
+.panel-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.eyebrow { margin: 0 0 4px; color: #e6d6b3; font-size: .82rem; font-weight: 600; }
+.hero-location h1 { margin: 0; font-size: clamp(3rem,7vw,5.1rem); font-weight: 350; line-height: 1; letter-spacing: -.056em; overflow-wrap: anywhere; }
+.hero-location > p:last-child { margin: 8px 0 0; font-size: .96rem; color: #ebf0e7; }
+.snapshot-stamp { display: grid; justify-items: end; gap: 4px; border-radius: 8px; border: 1px solid #b3c7bb52; padding: 6px 10px; background: #142823d9; color: #eef3ea; font-size: .75rem; flex: none; }
+.snapshot-stamp time { font-size: .87rem; font-variant-numeric: tabular-nums; }
+.current { display: flex; align-items: center; gap: 12px; margin: auto 0 0; }
+.current > img { width: clamp(61px, 10vw, 100px); height: auto; }
+.current-reading > strong { display: block; font-size: clamp(3.7rem, 7vw, 5.5rem); line-height: .9; letter-spacing: -.065em; font-weight: 350; }
+.current-reading > strong span { font-size: .42em; vertical-align: .78em; margin-left: 4px; }
+.current-reading p { margin: 6px 0 0; font-size: 1.02rem; }
+.current-reading .range { color: #e1e9db; font-size: .83rem; }
+.range span { padding-inline: 3px; }
+.primary-metrics, .extra-metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin: 0; }
+.primary-metrics { background: #0d221deb; border: 1px solid #b8d2c353; border-radius: 10px; max-width: 690px; }
+.primary-metrics div, .extra-metrics div { padding: 11px 13px; }
+.primary-metrics div + div { border-left: 1px solid #b8d2c337; }
+.primary-metrics dt, .extra-metrics dt { margin-bottom: 4px; font-size: .8rem; color: #cce0d4; }
+.primary-metrics dd, .extra-metrics dd { margin: 0; font-size: clamp(.93rem,2.3vw,1.21rem); font-weight: 650; }
+.primary-metrics dd small { display: inline-block; font-size: .73em; font-weight: 500; color: #dbe8df; }
+.extra-metrics[hidden] { display: none; }
+.extra-metrics { margin-block: 12px 0; border: 1px solid var(--hairline); background: var(--sheet); border-radius: 10px; }
+.extra-metrics div + div { border-left: 1px solid var(--hairline); }
+.extra-metrics dt { color: var(--muted); }
+
+.outlook { margin-top: 14px; background: var(--sheet); border: 1px solid var(--hairline); border-radius: 12px; padding: 12px 13px; }
+.outlook-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.outlook-top h2 { margin: 0; font-weight: 550; font-size: 1.1rem; }
+.outlook-summary { margin: 8px 0 10px; color: var(--muted); font-size: .85rem; min-height: 18px; }
+.outlook-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(102px,1fr); gap: 7px;
+  overflow-x: auto; padding: 3px 3px 7px; margin: -3px -3px 0;
+  scroll-snap-type: inline proximity; scrollbar-width: thin; scrollbar-color: var(--accent) transparent;
+}
+.outlook-track[data-view="hours"] { grid-auto-columns: 112px; }
+.outlook-card {
+  border: 1px solid var(--hairline); border-radius: 8px; padding: 8px 6px; background: var(--card);
+  color: var(--ink); text-align: center; scroll-snap-align: start; min-width: 0;
+}
+.outlook-card[aria-pressed="true"] { border-color: var(--accent); background: var(--selected); }
+.outlook-card img { display: block; width: 45px; height: 45px; margin: 2px auto; }
+.outlook-card time { font-size: .76rem; font-weight: 650; }
+.outlook-temperatures { font-size: .93rem; font-variant-numeric: tabular-nums; }
+.outlook-temperatures small { font-size: .8rem; color: var(--muted); margin-left: 7px; }
+.outlook-card > small { display: block; margin-top: 3px; color: var(--muted); font-size: .73rem; }
+.footer p { margin: 9px 1px 0; font-size: .78rem; color: var(--muted); }
+.footer a { color: var(--ink); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media(max-width: 620px) {
+  .weather-lab { width: calc(100% - 26px); padding-block: 16px; }
+  .toolbar { flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+  .weather-controls { flex: 1 0 100%; }
+  .weather-controls select, .weather-controls button { flex: 1; }
+  .masthead a { font-size: .74rem; }
+  .product-picker button, .outlook-picker button { min-height: 38px; }
+  .photo-panel { border-radius: 13px; }
+  .photo-content { padding: 14px 12px 12px; min-height: 348px; gap: 14px; }
+  .panel-top { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .snapshot-stamp { grid-auto-flow: column; justify-self: start; padding: 3px 7px; gap: 7px; align-items: center; }
+  .snapshot-stamp time { font-size: .75rem; }
+  .hero-location h1 { font-size: clamp(2.8rem,12vw,3.7rem); }
+  .primary-metrics div, .extra-metrics div { padding: 8px 6px; }
+  .primary-metrics dt, .extra-metrics dt { font-size: .7rem; }
+  .outlook { padding: 10px; }
+}
+.weather-art[data-sky="night"][data-clouds="true"]::after {
+  content: ""; position: absolute; width: clamp(190px, 38%, 440px); aspect-ratio: 3.4 / 1;
+  top: 24%; right: 5%; background: url("nubes-noche-banco.webp") center / contain no-repeat;
+  animation: panel-night-cloud 132s ease-in-out infinite alternate;
+}
+@keyframes panel-night-cloud { to { transform: translateX(-53%); } }
+@media(prefers-reduced-motion: reduce) { .weather-art[data-sky="night"]::after { animation: none; } }
