@@ -30,6 +30,24 @@ const metricSymbols = {
   sunrise: ["Amanecer", "M3 17h18M5 21h14m-11-4a4 4 0 0 1 8 0M12 3v7M9 6l3-3 3 3"],
   sunset: ["Puesta del sol", "M3 17h18M5 21h14m-11-4a4 4 0 0 1 8 0M12 3v7M9 7l3 3 3-3"],
 };
+// Siluetas y escala de tinta del panel fotográfico original para móviles.
+const mobilePhotoIcons = {
+  temperature: "M10 14V5a2 2 0 0 1 4 0v9a5 5 0 1 1-4 0Z M12 10v8",
+  wind: "M2 8h13c4 0 4-5 1-5-2 0-3 1-3 2 M2 12h18c3 0 3 5 0 5-1.5 0-2.5-1-2.5-2 M2 16h9c4 0 4 5 1 5-1.5 0-2.5-1-2.5-2",
+  gust: "M2 7h10l-3-3m3 3-3 3 M5 13h17l-4-3m4 3-4 3 M2 19h11l-3-3m3 3-3 3",
+  precip: "M6 15a4 4 0 0 1-1-8 6 6 0 0 1 11-2 5 5 0 0 1 2 10H6 M8 18l-1 3m5-3-1 3m5-3-1 3",
+  humidity: "M9 2C6 7 3 10 3 13a6 6 0 0 0 12 0c0-3-3-6-6-11Z M18 10c-2 3-4 5-4 8a4 4 0 0 0 8 0c0-3-2-5-4-8Z",
+  pressure: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M12 5v2 M5 12h2m10 0h2 M7 7l1 1m8 0 1-1 M12 12l4-4 M13 12a1 1 0 1 1-2 0 1 1 0 1 1 2 0Z",
+  sunrise: "M2 18h20 M4 21h16 M7 15a5 5 0 0 1 10 0 M12 2v7m-3-4 3-3 3 3 M4 9l2 2m14-2-2 2",
+  sunset: "M2 18h20 M4 21h16 M7 15a5 5 0 0 1 10 0 M12 2v7m-3-3 3 3 3-3 M4 9l2 2m14-2-2 2",
+};
+const mobilePhotoInk = {
+  temperature: [[10,"#6a9bc5"],[18,"#78b89f"],[25,"#d4b853"],[30,"#ff9b53"],[36,"#f38571"],[Infinity,"#ee8dac"]],
+  wind: [[11,"#83b792"],[21,"#d0b957"],[36,"#ec9b4c"],[51,"#ed8275"],[Infinity,"#e98ed0"]],
+  pop: [[20,"#5ba8e0"],[50,"#73c5ee"],[80,"#98d9f3"],[Infinity,"#b8e4f7"]],
+  humidity: [[30,"#ffc078"],[60,"#9de5b1"],[80,"#8acbef"],[Infinity,"#b7a8ff"]],
+  pressure: [[1000,"#b7a8ff"],[1010,"#7bd5ff"],[1021,"#9de5b1"],[1031,"#ffe27a"],[Infinity,"#ffb86b"]],
+};
 const iconRoot = "iconos/pictogramas/";
 const byId = (id) => document.getElementById(id);
 const panelArt = document.querySelector(".bench-photo .weather-art");
@@ -217,9 +235,29 @@ function setMetric(list, label, value, detail = "", highlighted = false, theme =
   const item = document.createElement("div");
   const key = document.createElement("dt");
   const reading = document.createElement("dd");
-  if (icon) key.append(metricSymbol(icon,true));
-  key.append(label);
+  if (icon) key.append(metricSymbol(icon,true,mobilePhotoIcons[icon]));
+  if (icon === "precip") {
+    const short = document.createElement("span");
+    short.className = "photo-rain-short";
+    short.textContent = "Lluvia";
+    const full = document.createElement("span");
+    full.className = "photo-rain-full";
+    full.textContent = label;
+    key.setAttribute("aria-label", "Probabilidad de lluvia");
+    key.append(short, full);
+  } else {
+    key.append(label);
+  }
   appendParts(reading,value);
+  if (icon) {
+    for (const part of reading.querySelectorAll(".scaled-value")) {
+      const match = mobilePhotoInk[part.dataset.scale]?.find(([limit]) => Number(part.dataset.value) < limit);
+      if (match) {
+        part.style.setProperty("--photo-ink",match[1]);
+        if (icon === "wind") reading.style.setProperty("--photo-ink",match[1]);
+      }
+    }
+  }
   if (theme) item.classList.add(theme);
   if (highlighted) reading.classList.add("reference-hit");
   if (detail) {
@@ -374,7 +412,7 @@ function sendLunarPreview() {
   window.parent.postMessage({type:"cb-luna-preview",image},location.origin);
 }
 
-function metricSymbol(metric, decorative = false) {
+function metricSymbol(metric, decorative = false, mobileOutline = "") {
   const [label, outline] = metricSymbols[metric];
   const namespace = "http://www.w3.org/2000/svg";
   const symbol = document.createElementNS(namespace, "svg");
@@ -391,6 +429,13 @@ function metricSymbol(metric, decorative = false) {
     symbol.append(title);
   }
   symbol.append(path);
+  if (mobileOutline) {
+    const mobilePath = document.createElementNS(namespace, "path");
+    path.setAttribute("class", "photo-desktop-glyph");
+    mobilePath.setAttribute("class", "photo-mobile-glyph");
+    mobilePath.setAttribute("d", mobileOutline);
+    symbol.append(mobilePath);
+  }
   return symbol;
 }
 
