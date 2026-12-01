@@ -86,7 +86,17 @@
 .cb-quick-menu.cb-v74-menu .cb-v23-account-entry:hover,.cb-quick-menu.cb-v74-menu .cb-v23-account-entry:focus-within,.cb-quick-menu.cb-v74-menu .cb-v23-account-entry.cb-v25-active{background:#e2eee8!important;border-color:#d3e2d9!important}
 .cb-quick-menu.cb-v74-menu .cb-v23-account-entry button{background:#174b3b!important;color:white!important;border-radius:10px!important;cursor:pointer!important}
 .cb-quick-menu.cb-v74-menu .cb-v23-account-entry:focus-within{outline:2px solid #9ebcae!important;outline-offset:1px!important}
-</style></head>
+</style><style>
+#cb-meteo-info .meteo-info { margin:16px 0 0; color:#365346; font-size:.875rem; }
+#cb-meteo-info summary {
+  display:list-item; width:fit-content; min-height:36px; padding:7px 10px;
+  color:#23493c; border:1px solid #91a99e; border-radius:7px; cursor:pointer; font-weight:650;
+}
+#cb-meteo-info p { margin:9px 0; }
+#cb-meteo-info a { color:#16547a; text-decoration:underline; text-underline-offset:3px; }
+#cb-meteo-info [hidden] { display:none !important; }
+</style>
+</head>
 <body>
 <div id="cb-splash" class="cb-splash" aria-label="Bienvenido a COLOMBAIRE">
   <img class="cb-splash-logo" src="splash-bienvenida.jpg?v=0.9x" alt="Palomar valenciano histórico, COLOMBAIRE" width="1024" height="1536">
@@ -152,7 +162,7 @@
         </button>
         <button type="button" class="module cb-luna-wide" onclick="window.location.href='./colomboluna/index.html'"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.5A9 9 0 0 1 9.5 3.2 9 9 0 1 0 20.8 14.5Z"/><path d="M17 3v4M15 5h4"/></svg></span><b>COLOMBOLUNA</b><small>Calendario y observatorio lunar</small></button>
       </div>
-<section class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=18" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section><a class="cb-luna-feature" href="./colomboluna/index.html"><span class="cb-luna-disc"><img alt="Fase lunar estimada" hidden></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron">›</span></a>
+<section class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=23" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section><a class="cb-luna-feature" href="./colomboluna/index.html"><span class="cb-luna-disc"><img alt="Fase lunar estimada" hidden></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron">›</span></a>
 
       <section class="cb-mobile-weather" aria-label="Tiempo actual del palomar">
        <div class="cb-sky-cloud" aria-hidden="true"></div>
@@ -198,6 +208,7 @@
         <h3 class="cb-panel-heading">📖 ACTIVIDAD RECIENTE DEL PALOMAR</h3>
         <div id="cb-home-diary-items"><p class="cb-diary-empty">Todavía no hay actividad conectada a este diario. Aquí aparecerán únicamente acontecimientos registrados de verdad.</p></div>
       </section>
+      <div id="cb-meteo-info"></div>
     </section>
     <section id="palomar" class="page">
       <div class="title-row"><button class="back app-back" data-go="inicio">‹</button><div><h2>MI PALOMAR</h2><small id="pigeonCount">3 palomos registrados</small></div><button class="plus" id="addPigeon">＋</button></div>

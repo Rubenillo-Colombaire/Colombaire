@@ -894,13 +894,19 @@ if (compact) {
   if (colombaireHeader) colombaireHeader.hidden = embedded;
   document.querySelector(".meteo-header").hidden = true;
   document.querySelectorAll(".meteo-only").forEach(element => { element.hidden = true; });
-  document.querySelector(".photo-tools").hidden = true;
   document.querySelector(".photo-map-compact").hidden = false;
   byId("go-analysis").href = published ? "index.html#analisis" : "bocetos.html#analisis";
 }
 if (embedded) {
   document.body.dataset.embedded = "true";
   for (const link of document.querySelectorAll("a[href]")) link.target = "_top";
+  const infoSlot = window.frameElement?.ownerDocument.getElementById("cb-meteo-info");
+  if (infoSlot) {
+    const info = byId("meteo-info");
+    const footer = info.closest(".bench-footer");
+    infoSlot.replaceChildren(info);
+    footer.remove();
+  }
   const workbench = document.querySelector(".workbench");
   const fit = () => {
     const height = Math.ceil(workbench.getBoundingClientRect().height);

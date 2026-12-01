@@ -15,12 +15,19 @@ body[data-product="colombometeo"] {
 .meteo-cover-page { --page:#eee8d9; --ink:#183f30; }
 .meteo-cover-page .workbench { width:min(calc(100% - 30px),1320px); padding-top:clamp(15px,4vw,60px); }
 .meteo-atlas {
+  position:relative; isolation:isolate; overflow:hidden;
   display:grid; grid-template-columns:minmax(0,1fr); align-items:center;
-  aspect-ratio:3 / 1; min-height:330px;
-  padding:clamp(22px,5vw,66px); border:1px solid #927449; border-radius:16px;
-  color:#fff2d5;
-  background:linear-gradient(90deg,#0e271cf2 0%,#122d235c 44%,transparent 76%),
-    #132b23 url("portada-atlas/atlas-sollana-valenciano.webp") 69% center / cover no-repeat;
+  aspect-ratio:6 / 1; min-height:165px;
+  padding:clamp(16px,2.2vw,26px) clamp(22px,5vw,66px);
+  border:1px solid #927449; border-radius:16px; color:#fff2d5; background:#132b23;
+}
+.meteo-atlas::before {
+  content:""; position:absolute; z-index:-1; inset:-50% 0;
+  background:url("portada-atlas/atlas-sollana-valenciano.webp") 69% center / cover no-repeat;
+}
+.meteo-atlas::after {
+  content:""; position:absolute; z-index:-1; inset:0;
+  background:linear-gradient(90deg,#0e271cf2 0%,#122d235c 44%,transparent 76%);
 }
 .meteo-atlas-copy { width:max-content; max-width:100%; }
 .meteo-atlas-title {
@@ -41,16 +48,13 @@ body[data-product="colombometeo"] {
 .meteo-atlas nav .primary-link { color:#243b2b; border-color:#eac784; background:#efd29a; }
 .meteo-atlas nav .bench-link:hover { box-shadow:0 0 0 1px currentColor; }
 @media(max-width:640px) {
-  .meteo-atlas {
-    aspect-ratio:auto; min-height:400px; align-items:start;
-    background-image:linear-gradient(180deg,#0d221af7,#11281bbd 29%,transparent 73%),
-      url("portada-atlas/atlas-sollana-valenciano.webp");
-    background-position:0 0,82% center;
-  }
+  .meteo-atlas { aspect-ratio:auto; min-height:200px; align-items:start; }
+  .meteo-atlas::before { background-position:82% center; }
+  .meteo-atlas::after { background:linear-gradient(180deg,#0d221af7,#11281b9c 43%,transparent 94%); }
   .meteo-atlas nav { margin-top:12px; }
 }
 @media(max-width:355px) {
-  .meteo-atlas { padding-inline:15px; min-height:370px; }
+  .meteo-atlas { padding-inline:15px; min-height:185px; }
 }
 .bench-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:11px 0; }
 .bench-links,.colombaire-header nav { display:flex; flex-wrap:wrap; gap:6px; }
@@ -113,11 +117,13 @@ body[data-view="colombaire"] { --page:#eae8dc; --ink:#173d31; }
 .bench-photo .bench-effects { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .bench-photo-content { position:relative; min-height:405px; padding:20px 21px 18px; display:flex; flex-direction:column; gap:13px; }
 .photo-locations { display:flex; flex-wrap:wrap; align-self:flex-start; gap:7px; max-width:100%; }
-.photo-locations button {
+.photo-locations button, .photo-analysis {
   display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:44px; padding:6px 11px;
   border:1px solid #89aed0; border-radius:8px; background:#102e4ce8; color:#f5faff; font-size:.83rem; font-weight:650;
 }
-.photo-locations button:hover,.photo-locations button:focus-visible { background:#234e72; }
+.photo-locations button:hover,.photo-locations button:focus-visible,
+.photo-analysis:hover,.photo-analysis:focus-visible { background:#234e72; }
+.photo-analysis { text-decoration:none; border-color:#a6cde3; background:#194d69; }
 .photo-locations button:disabled { opacity:.7; cursor:wait; }
 .photo-locations svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
 .photo-map-compact {
@@ -161,7 +167,7 @@ body[data-view="colombaire"] { --page:#eae8dc; --ink:#173d31; }
 }
 .temperature-symbol svg { width:clamp(19px,2.7vw,30px); height:auto; }
 .bench-now strong { display:block; font-size:clamp(4.3rem,8vw,6.9rem); font-weight:320; letter-spacing:-.058em; line-height:1; }
-.photo-tools {
+.meteo-tools {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px;
   width:min(100%,670px); margin:3px auto 1px;
 }
@@ -275,6 +281,12 @@ body[data-view="colombaire"] { --page:#eae8dc; --ink:#173d31; }
 .technical-blocks h3 { margin:0 0 4px; font-size:.95rem; }
 .technical-blocks dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:6px 0 12px; }
 .technical-blocks button { align-self:flex-start; margin-top:auto; min-height:44px; }
+.bench-footer { margin-top:14px; }
+.meteo-info summary {
+  display:list-item; width:fit-content; min-height:36px; padding:7px 10px;
+  color:#254c63; border:1px solid #9dbdd5; border-radius:7px; cursor:pointer;
+  font-size:.82rem; font-weight:650;
+}
 .bench-footer a { color:#18557d; text-underline-offset:3px; }
 .bench-footer p { color:#45657b; font-size:.82rem; }
 
@@ -285,8 +297,12 @@ body[data-view="colombaire"] { --page:#eae8dc; --ink:#173d31; }
   .photo-top { margin-top:6px; }
   .photo-locations { align-self:stretch; }
   .photo-map-compact { top:12px; right:12px; }
-  .photo-locations button { flex:1 1 auto; }
-  .photo-tools { gap:7px; }
+  .photo-locations button, .photo-analysis {
+    flex:1 1 0; min-width:0; gap:4px; padding-inline:4px;
+    text-align:center; font-size:clamp(.65rem,2.75vw,.83rem); line-height:1.2;
+  }
+  .photo-locations svg { width:14px; height:14px; }
+  .meteo-tools { gap:7px; }
   .photo-tool { gap:6px; padding:8px; }
   .bench-photo .bench-moon { right:9%; top:11%; }
   .photo-metrics {
@@ -332,7 +348,7 @@ body[data-view="colombaire"] { --page:#eae8dc; --ink:#173d31; }
   .bench-metrics,.extra-values { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:355px) {
-  .photo-tools { grid-template-columns:1fr; }
+  .meteo-tools { grid-template-columns:1fr; }
   .photo-tool { min-height:56px; }
 }
 

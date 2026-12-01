@@ -7,8 +7,8 @@
   <meta name="description" content="Panel fotográfico de ColomboMeteo y tres opciones para el análisis técnico.">
   <title>ColomboMeteo · Panel fotográfico y análisis técnico</title>
   <link rel="stylesheet" href="paneles.css">
-  <link rel="stylesheet" href="bocetos.css?v=22">
-  <script type="module" src="bocetos.js?v=21"></script>
+  <link rel="stylesheet" href="bocetos.css?v=23">
+  <script type="module" src="bocetos.js?v=22"></script>
 </head>
 <body data-product="colombometeo" data-deployment="public">
   <main class="workbench">
@@ -19,11 +19,9 @@
         <p class="meteo-atlas-tagline">El tiempo en tu palomar</p>
       </div>
     </header>
-    <div class="bench-toolbar">
+    <div class="bench-toolbar meteo-only">
       <nav class="bench-links" aria-label="Secciones del laboratorio">
-        <a id="go-analysis" class="bench-link primary-link" href="#analisis">Ir al análisis técnico <span aria-hidden="true">↓</span></a>
         <a class="bench-link meteo-only" href="../index.html">Volver a Colombaire</a>
-        <a class="bench-link meteo-only" href="portada.html">Portada</a>
       </nav>
       <div class="bench-controls" hidden>
         <label class="sr-only" for="night-example">Escenas de prueba</label>
@@ -52,7 +50,7 @@
               <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0"/>
             </svg>
           </a>
-          <div class="photo-locations" role="group" aria-label="Municipio de la previsión">
+          <div class="photo-locations" role="group" aria-label="Acciones de la previsión">
             <button type="button" id="locate">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
               Mi ubicación
@@ -61,6 +59,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
               Buscar municipio
             </button>
+            <a id="go-analysis" class="photo-analysis" href="#analisis">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-4 3 2 5-6"/></svg>
+              <span>Análisis técnico</span>
+            </a>
           </div>
           <div class="photo-top">
             <h1 id="bench-name">Valencia</h1>
@@ -74,27 +76,28 @@
               <strong id="bench-temp">13°</strong>
             </div>
           </div>
-          <nav class="photo-tools" aria-label="Herramientas de ColomboMeteo">
-            <a class="photo-tool photo-tool-maps" href="https://colombomaps-lab-09.endearingbunting32.chatgpt.site">
-              <svg class="tool-art" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <path class="tool-map" d="m8 19 15-7 17 6 16-7v35l-16 7-17-6-15 7V19Zm15-7v35m17-29v35"/>
-                <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0m8-5 7-3"/>
-              </svg>
-              <span><strong>ColomboMaps</strong><small>Viento, rachas y lluvia en el mapa</small></span>
-              <span class="tool-arrow" aria-hidden="true">→</span>
-            </a>
-            <a class="photo-tool photo-tool-luna" href="../colomboluna/index.html">
-              <svg class="tool-art" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <path class="tool-moon" d="M34 10a22 22 0 1 0 19 28A22 22 0 0 1 34 10Z"/>
-                <path class="tool-stars" d="M47 12v10m-5-5h10m2 7v6m-3-3h6"/>
-              </svg>
-              <span><strong>ColomboLuna</strong><small>Calendario y observatorio lunar</small></span>
-              <span class="tool-arrow" aria-hidden="true">→</span>
-            </a>
-          </nav>
           <dl id="photo-metrics" class="photo-metrics"></dl>
         </div>
       </section>
+
+      <nav class="meteo-tools meteo-only" aria-label="Herramientas de ColomboMeteo">
+        <a class="photo-tool photo-tool-maps" href="https://colombomaps-lab-09.endearingbunting32.chatgpt.site">
+          <svg class="tool-art" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path class="tool-map" d="m8 19 15-7 17 6 16-7v35l-16 7-17-6-15 7V19Zm15-7v35m17-29v35"/>
+            <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0m8-5 7-3"/>
+          </svg>
+          <span><strong>ColomboMaps</strong><small>Viento, rachas y lluvia en el mapa</small></span>
+          <span class="tool-arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="photo-tool photo-tool-luna" href="../colomboluna/index.html">
+          <svg class="tool-art" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path class="tool-moon" d="M34 10a22 22 0 1 0 19 28A22 22 0 0 1 34 10Z"/>
+            <path class="tool-stars" d="M47 12v10m-5-5h10m2 7v6m-3-3h6"/>
+          </svg>
+          <span><strong>ColomboLuna</strong><small>Calendario y observatorio lunar</small></span>
+          <span class="tool-arrow" aria-hidden="true">→</span>
+        </a>
+      </nav>
 
       <section class="bench-box bench-week" id="prevision-semanal" aria-labelledby="bench-days-label">
         <div class="heading-row">
@@ -186,12 +189,15 @@
       </section>
     </div>
     <footer class="bench-footer">
-      <p class="meteo-only"><a href="modelos-clasicos.html">Abrir los mapas y modelos de la versión anterior</a></p>
-      <p>Paisaje ilustrativo de la Albufera. La referencia de rachas es visual y se puede ajustar.</p>
-      <p>Previsión de <a href="https://open-meteo.com/">Open-Meteo</a> · Localidades de <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-      <p>Fases calculadas con el método de ColomboLuna V8.7. Textura lunar de <a href="https://svs.gsfc.nasa.gov/4720">NASA/GSFC/LRO</a>.</p>
-      <p>Vista orientativa del cielo hacia el norte. Constelaciones de referencia en el <a href="https://astronomia.ign.es/oan/atlas-celeste">Atlas celeste del IGN</a>. El fondo estrellado y las estrellas fugaces son ilustrativos.</p>
-      <p>«Mi ubicación» solicita permiso al navegador y envía coordenadas aproximadas a Open-Meteo y <a href="https://www.bigdatacloud.com/privacy-and-cookie-policy">BigDataCloud</a> para consultar el tiempo y el nombre del municipio.</p>
+      <details class="meteo-info" id="meteo-info">
+        <summary>Información</summary>
+        <p class="meteo-only"><a href="modelos-clasicos.html">Abrir los mapas y modelos de la versión anterior</a></p>
+        <p>Paisaje ilustrativo de la Albufera. La referencia de rachas es visual y se puede ajustar.</p>
+        <p>Previsión de <a href="https://open-meteo.com/">Open-Meteo</a> · Localidades de <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+        <p>Fases calculadas con el método de ColomboLuna V8.7. Textura lunar de <a href="https://svs.gsfc.nasa.gov/4720">NASA/GSFC/LRO</a>.</p>
+        <p>Vista orientativa del cielo hacia el norte. Constelaciones de referencia en el <a href="https://astronomia.ign.es/oan/atlas-celeste">Atlas celeste del IGN</a>. El fondo estrellado y las estrellas fugaces son ilustrativos.</p>
+        <p>«Mi ubicación» solicita permiso al navegador y envía coordenadas aproximadas a Open-Meteo y <a href="https://www.bigdatacloud.com/privacy-and-cookie-policy">BigDataCloud</a> para consultar el tiempo y el nombre del municipio.</p>
+      </details>
     </footer>
   </main>
   <dialog id="town-search" aria-labelledby="town-search-title">
