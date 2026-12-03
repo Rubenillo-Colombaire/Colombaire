@@ -103,6 +103,8 @@ def make_surface(run, step, idx, grids, directory):
     fine_url = base_url(run, '0p1', 'oper', f'{step}h-oper-fc-sfc')
     coarse = {item['param']: item for item in retry(lambda: read_index(coarse_url)) if item['levtype'] == 'sfc'}
     fine = {item['param']: item for item in retry(lambda: read_index(fine_url))}
+    if '10fg' not in coarse and '10fg3' in coarse:
+        coarse['10fg'] = coarse['10fg3']
     data = {}
     gust_hours = 0
     units = {'10u': 'm s**-1', '10v': 'm s**-1', '10fg': 'm s**-1', 'tp': 'm', '2t': 'K'}

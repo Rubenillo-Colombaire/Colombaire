@@ -15,21 +15,41 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install eccodes requests numpy
-      - name: Preparar copia del diseño aprobado
+      - name: Completar los plazos con rachas de tres horas
         run: |
-          cat .colombomaps-import/bloque-* > /tmp/colombomaps-ui.tar.gz
-          echo '745a1ee2f8aec1715ba2eb1f44da81a29f70682232def073d0eada6c43296eb8  /tmp/colombomaps-ui.tar.gz' | sha256sum -c
-          mkdir -p colombomaps
-          tar -xzf /tmp/colombomaps-ui.tar.gz -C colombomaps
+          PYTHONPATH=.colombomaps-import python - <<'PYFORECAST'
+          import json
+          import re
+          from concurrent.futures import ThreadPoolExecutor
+          from datetime import datetime
+          from pathlib import Path
+          from actualizar import make_surface
+
+          root = Path('colombomaps')
+          path = root / 'index.html'
+          html = path.read_text(encoding='utf-8')
+          match = re.search(r'(<script[^>]*id="forecast-data"[^>]*>)(.*?)(</script>)', html, re.S)
+          forecast = json.loads(match[2])
+          run = datetime.fromisoformat(forecast['cycle'])
+          with ThreadPoolExecutor(max_workers=8) as pool:
+              jobs = {
+                  index: pool.submit(make_surface, run, lead, index, forecast['grids'], root / 'datos')
+                  for index, lead in enumerate(forecast['leadHours'])
+                  if lead and not forecast['gustHours'][index]
+              }
+              for index, job in jobs.items():
+                  duration = job.result()
+                  assert duration == 3, (index, duration)
+                  forecast['gustHours'][index] = duration
+          html = html[:match.start(2)] + json.dumps(forecast, separators=(',', ':')) + html[match.end(2):]
+          path.write_text(html.replace('./mapa.js?v=09.6', './mapa.js?v=09.7'), encoding='utf-8')
+          PYFORECAST
           cp .colombomaps-import/mapa.js colombomaps/mapa.js
-      - name: Cargar la previsión de ECMWF
-        run: |
-          python .colombomaps-import/actualizar.py colombomaps 2026120300
           python .colombomaps-import/verificar.py colombomaps
       - name: Guardar la aplicación en la rama de publicación
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add colombomaps
-          git commit -m "Preparar ColomboMaps con la previsión ECMWF del 3 de diciembre"
+          git commit -m "Completar rachas de tres horas de ECMWF en ColomboMaps"
           git push origin HEAD:colombomaps-publicacion

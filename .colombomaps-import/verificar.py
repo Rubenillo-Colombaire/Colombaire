@@ -13,7 +13,8 @@ assert len(times) == len(data['leadHours']) == len(data['gustHours']) == 56
 assert times == sorted(set(times))
 assert data['cycle'].startswith('2026-12-03T')
 assert len(data['probabilities']) == 16
-assert 'mapa.js?v=09.6' in s
+assert all(data['gustHours'][1:])
+assert 'mapa.js?v=09.7' in s
 assert 'nextForecastHour' in directory.joinpath('mapa.js').read_text()
 sizes = [g['rows'] * g['columns'] for g in data['grids']]
 expected = {
