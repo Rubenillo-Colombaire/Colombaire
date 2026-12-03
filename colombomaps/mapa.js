@@ -51,7 +51,7 @@ function wrap(lon) {
 async function decompressAsset(name) {
   if(typeof DecompressionStream!=='function') throw new Error('Abre la previsión en un navegador reciente.');
   const weatherAsset=/^(ifs|ens|aspecto|lluvia|probabilidad)-/.test(name);
-  const version=weatherAsset?'?pasada='+encodeURIComponent(forecast.cycle):'';
+  const version=weatherAsset?'?pasada='+encodeURIComponent(forecast.cycle)+'&v=2':'';
   const response=await fetch('./datos/'+name+'.gz'+version);
   if(!response.ok||!response.body) throw new Error('No se pudo descargar '+name+'.');
   const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
