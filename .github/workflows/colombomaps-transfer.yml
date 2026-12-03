@@ -1,0 +1,321 @@
+name: Preparar publicación de ColomboMaps
+on:
+  push:
+    branches: [colombomaps-publicacion]
+    paths: [.github/workflows/colombomaps-transfer.yml]
+permissions:
+  contents: write
+jobs:
+  transferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Transferir y comprobar los archivos de la versión aprobada
+        run: |
+          python - <<'PYTRANSFER'
+          from concurrent.futures import ThreadPoolExecutor
+          import hashlib
+          from pathlib import Path
+          import time
+          from urllib.request import urlopen
+          from urllib.parse import quote
+
+          SOURCE = 'https://colombomaps-lab-09.endearingbunting32.chatgpt.site/'
+          manifest = '''
+          a831071d308be825f9575ecb801e61c2c8872120edf7ba276694463c5be75f41 cabecera-sollana-1170.webp
+          afd9833194514b96f0e6015acdb0ae5d1ac98c6d73447cdc014d1ef312898631 cabecera-sollana-1800.webp
+          46b6689b83de5098e3050469f52aaa8c28e153cf8434e3f837d60302291c7db6 cartography.js
+          167210294608a3d2d2ac757532454bb3eda48c348ec2555ba0bb16f8eb3eea06 datos/aspecto-0.gz
+          2b8e6c8d0597876a51dacae30554c09f12d7849873b5517a719fed8c8effc0b7 datos/aspecto-1.gz
+          86844d9028f97c18ad5a1c2c478eaee74d528309cf7edb25965965180a73cdb3 datos/aspecto-10.gz
+          6b067e757516f53daa37329107015605a88fda88f7ac1036f2d658bb67645ec2 datos/aspecto-11.gz
+          f0142a66d3f6f98490bd425b0685594c714d153f23a338dc223125ed713cee42 datos/aspecto-12.gz
+          99b1783536c27163fc9e5efb5c0c4200fdde78e2bc67529b2b9f275de25f9773 datos/aspecto-13.gz
+          81b46ee1781eeb45420925c884e1b2cf2cce240a364980a14342ff0cbdd113c8 datos/aspecto-14.gz
+          87501ce268878ee9f375530c929bfad6396faec04115bf68488a32814a61733d datos/aspecto-15.gz
+          b7754b4584a54f26d43fcfe9ea085a60106647de9b4451f63d23b92c476765df datos/aspecto-16.gz
+          551ae22210512462a8a7db47ebd026ad939f2cec60a1d66d152c3af00c2149cb datos/aspecto-17.gz
+          3c852ca9703b8f913134dbc20aba9dbdf8bd0a7d454790c0886798ff12a2f49f datos/aspecto-18.gz
+          53c0c8797ce40d63912d2f2562368b72387b8441802c470536d03a5593b58611 datos/aspecto-19.gz
+          6b254c83f6214fadbc21766dbad4b66a4b3abdc02b39c6c5879723bf45ec8a31 datos/aspecto-2.gz
+          cf8de6d245b4835fd54353bc2903e14f421b61c844857af887d058fcc66b170f datos/aspecto-20.gz
+          587ef3dae5215ce21a0e24331d2dbc2b64897cda3feb86d7f78e2c8a5d1350e0 datos/aspecto-21.gz
+          a1c40c5ffd2b9541e3a93df791ad2a0a8b66be8f310e7ca4039a875552e37ee0 datos/aspecto-22.gz
+          bd5f497c413d85669fe4f23395ddbc31757f7550ace7083dc3098de17a224cc5 datos/aspecto-23.gz
+          94a770a2c5883b0d7bb64b6cbacaaa7d22753ee5b906a91bc7681b6cac4dd99a datos/aspecto-24.gz
+          04d7dfe635e8a1395945d52aec7ba64f5827a61aae34a30f12102adc8f503b88 datos/aspecto-25.gz
+          ff0998e38926e6e90526eea3f181a49e8b00f3e29c3f4f19e065a49f3777c040 datos/aspecto-26.gz
+          75e4bf62728a31bc989b31597f530b336184390b4f80bd3b7c4711829126d179 datos/aspecto-27.gz
+          6de7790c8532deb6852c2b21d6a142ae44aaed71ec4d6c4f4763e3edc7aa6422 datos/aspecto-28.gz
+          b37e8343925d710339a01ce1861b2a62990052dd5df7334fcc71a62b05c6fcfa datos/aspecto-29.gz
+          3376559173ae22f022c0e0277908103ef3e4c97b74c1e09c60c0d7a30fb52b1b datos/aspecto-3.gz
+          345e8fae5c348c8cb0bddd75c3117b1f180e63165c072974ab8083c83e42c1fd datos/aspecto-30.gz
+          e0a387b0110397f5d71fdf84203dee4777c28b754d537d6337c102363cffd9a6 datos/aspecto-31.gz
+          7161f7ff43254570ed9135460d8117a11d4e8949ec4a91cb1ed161df72134f9d datos/aspecto-32.gz
+          8b4fa0e82d02efde3d309c60fa777d16f3a8febdf2a45a2e21725b59ab4b7302 datos/aspecto-33.gz
+          ec9c40da6471a0cc103ae9f9ff30acf724e048eec667c4800977687c45e84fd0 datos/aspecto-34.gz
+          8d0007ff486fdacbf1300e84027566202df241894fb2386abbf27758971b2acc datos/aspecto-35.gz
+          aeb3091bd4d5c57c289f30c9c47cdd053a4c658276e18b6c26b0b2769bd2b3e5 datos/aspecto-36.gz
+          cffd5dcf845d4e4fb25b0f82e4f43cc76608a14bcdfd333981621ac5cb63034e datos/aspecto-37.gz
+          a3c3a0ee10f813f1f1efd2e32a543a7f3366e6ae01077c5fad4b673bbf71d03a datos/aspecto-38.gz
+          af0a254d1b3fab26a01fd195c3597509b9725dc4b1de427bdf6cd2b05f35696d datos/aspecto-39.gz
+          6f7e06ceabad74b72ebdb2d75c1898c5179000e522685ed19309e093415788d9 datos/aspecto-4.gz
+          741681b279529f32c05983e23c6d3d715a84464ac22bc4f0d8d7f3432471e256 datos/aspecto-40.gz
+          c5987fe2876e608df7192ad93ad811a5e546a46c7d7af37811cf63f4252a6cc3 datos/aspecto-41.gz
+          ca592a472cd8a381e7495d1057fc48c77f0786b768a9312cb24a0ecfd068f7a2 datos/aspecto-42.gz
+          22dd321667a39a56059537da6b65d1a44f5772a31ce14b605c0baaa2af356026 datos/aspecto-43.gz
+          cd928dcc475d270624aea08d86be1903d78f2366b116417521f679be2a05fb63 datos/aspecto-44.gz
+          9598b640f2b281a32c6505e818b267a10b2cc45509a6a619d08de82e4a143d36 datos/aspecto-45.gz
+          6ccae673d98bb92dae072bc0a30980967426d81c6fba0dcb28b046215d721c2b datos/aspecto-46.gz
+          589d823b5af9bc0218d2cc00df3c9e19f63fa25b27e7e32d509684dd492f32d6 datos/aspecto-47.gz
+          1e50da4c6395198911b93d9d94a8f248cd1fb91d86622db44fe5647e0403149a datos/aspecto-48.gz
+          d3e0e13e838e8d2673ce547296d0cd91867b6b65b4ca75e0afce4239f5b6f171 datos/aspecto-49.gz
+          ba6630b95c6e210f65a149bb64e53daee6ac6cfac04ed434343a6573675acbe4 datos/aspecto-5.gz
+          d81af2ff34fb712421ef49950a65c00b387e201b0f2e1ea9f3de4053f2ef9a3c datos/aspecto-50.gz
+          a75a5ed7876e1305ba3324770549728839ffde104260d2881cca31502a3eff05 datos/aspecto-51.gz
+          369a86682bf6e9780815e63cd4eaf21fdc451b248d98f951fdfa863c9537e50f datos/aspecto-52.gz
+          e760ee1a0dc6d0256103668637c37537afd85008ecb0b3588f03bb9fa558818d datos/aspecto-53.gz
+          f50679ed369ca4ae1aedd63c7ec8447048a640149951a18994ebe62a8b336da2 datos/aspecto-54.gz
+          b3c36f81400754cf7b3449db791e4a59d6d112ba07ccb3bd8bd09c11311cca5e datos/aspecto-55.gz
+          082808b013bd1fc8ab8af6eb47b3089d78e7f49346190089d40041b04845bfb0 datos/aspecto-6.gz
+          c8886b7795365f6683d6150a20ef10cd9b59c79a303e5539925736f9a8cea4ba datos/aspecto-7.gz
+          f1b31529951e46e2a8f9dcc4e54efeeffdd8c07d9465fe817c0e567a23b3a63e datos/aspecto-8.gz
+          10b14c381ad910a1c085b8d57f223e4c547ff21a643e726d5991a55a3b564410 datos/aspecto-9.gz
+          f9e0043c82808debb80bcf398f6eeee5b60a6681c988254bb9652e1af87799cb datos/ens-0.gz
+          f399799cf3c4138c0a543dfd37bbb7d6a709a9a9d28d28404da4dfca05bd3edd datos/ens-1.gz
+          9f637f3bb5d9bbaeba9ca5b9d5ba1f0125c73baf3e88ef204b966dcf224ea617 datos/ens-10.gz
+          03e205b99121f2e550974ffa41439e307a317b393bdfc999bb72e995bca22da2 datos/ens-11.gz
+          c5b05e17d1b3e7b58c0324e044fece1176e20842e6bf4afff69f5342e0acf097 datos/ens-12.gz
+          bd3f171a53219079ae7ce20ed8d0a0c26de51743f08eedac3735e22b0feafaee datos/ens-13.gz
+          a4c5308c27869d51da17d2e49785a487953e23026650aeb5f1d81dca4cc7c8d9 datos/ens-14.gz
+          40ce1316beb8c55a87de9e95cb9c6a70648c28e496ac60827fc7eecba1880752 datos/ens-15.gz
+          9cdbc6afa299b9068eba081efd75691c5dd0ffa0ac1fcf6dc046378aeeb688e3 datos/ens-2.gz
+          a3724e55b159181c9ea48afb00d2e0877ccf68e126641342d4cb16e8c1135787 datos/ens-3.gz
+          6b91744b5e38887032bd683079ea7966471188e7708cf765d698d0fe698cc9ed datos/ens-4.gz
+          dbba418603089d90e2554a80b46799c893122bf2b813f1f728413b4450a493d8 datos/ens-5.gz
+          9b45736dbbb3cf8cdf4034dd6fab4d422bc076b2567790d3cfd694498c99780d datos/ens-6.gz
+          4f40477b18eb19992258ec121ba074f44c944a87bc712abf47370328d5007601 datos/ens-7.gz
+          d0cd32e0e50f7e76f19c4ff8516f9dca2d790d2e0cc7099826d4f17fe094d344 datos/ens-8.gz
+          8ff24637a05021113a69dfda5d32635f92ed036cc133001673a3b235dac8a24c datos/ens-9.gz
+          4bd405fd89f2899192b5c30f1ed124c7def4d2426e4ac1836d9e13fb32204765 datos/geografia.gz
+          76c3094ae34cb545566fd496badd615eb50e9457c65a863093da62a7db52651f datos/ifs-0-0.gz
+          8fa017ecd628ab0e8e6911fe560c432b33c88d8cd38c3973e973c85e1c394cf6 datos/ifs-0-1.gz
+          8882dec0c754d860af6eb5ebfc6d7cb07a40cb2e5b4275b46145776a058693db datos/ifs-1-0.gz
+          28a01e6430f90361483bd0c479f959b08aa9b343b29e21f2cb95645377778932 datos/ifs-1-1.gz
+          d15ea4b67bfc37f186559cd6296549bed9dfa1fa14d0ab9441adbd90e8184ad1 datos/ifs-10-0.gz
+          065e845f409b64647fe3ab90bd4295398403fca3d93d19c43b963f8d7a73a5f0 datos/ifs-10-1.gz
+          c47af6ca0eb9bcabe14b219c6cf171793b0cb44184fd30d84d3500d44d92d99f datos/ifs-11-0.gz
+          81defddb95ab9e4969fd73439cbd9fa99248b11e30c998e706b7e6e4a2c749e4 datos/ifs-11-1.gz
+          802764e80aace1915354d4e02c18bfcc914bc7aabcc116abcfd68e94954d64b4 datos/ifs-12-0.gz
+          91efab83cf2632434215f393951f7d9cdc0c5fa185e47356e7afce741dcee583 datos/ifs-12-1.gz
+          acf204ac9a6e1e5fa14dbd1439b000b4d756a482437055facd1fb62d1722d4d0 datos/ifs-13-0.gz
+          5bd6219b7bb56a4787579b4b21a0a6271253a2c718967ee0a37b4003ac0bd72e datos/ifs-13-1.gz
+          d3fee426e0893aea2db185d058701789d7faee46ec86d22ed8801ad2ed8a018f datos/ifs-14-0.gz
+          9d19ca087a97fd964d5a88b00ed19cdb8404093f2a542200f8717eed483bdf10 datos/ifs-14-1.gz
+          9b39eeb28c8622e14b5c0fdceefc89624a59f61a2152d09f0cdfedfc5aa59684 datos/ifs-15-0.gz
+          50dce85836108e6f4a20ca4f928b8420b3cf829fe61655fb1f02df00be6b0c75 datos/ifs-15-1.gz
+          b351dc5234dc72785d387a04e6a8ed9ace568afce6df4fe8ddfb4d8e6f57d32f datos/ifs-16-0.gz
+          07fd2f6509abf38cce1effcffb658e108526559ea2ff36722aef0e901237e222 datos/ifs-16-1.gz
+          ba5272a4fa809221e6a50958dcbb14ee52ef7889c4301dbda35a7a93c3b9a1c8 datos/ifs-17-0.gz
+          039dcadaed56e2ea0ad97ec6e42a3d09b32f8d2f31dd62921367b88105e2ecf8 datos/ifs-17-1.gz
+          a145cc129523678988e32d4e57cdd43d9f1c5fad3253ddf1a27b573ad8700673 datos/ifs-18-0.gz
+          d6349d6eddbfd9445eaaa5d4d7f6a884bf52aa87a4ae4754c6540e6b1e69eb72 datos/ifs-18-1.gz
+          b55345a781b8d033aabc397392e1dbb33ce7923ef2d0d9d6dfc80dad35c57380 datos/ifs-19-0.gz
+          05c47659a4afbfa24a344b58133f4c44da59270d5866bc4d921f26838a9f1c54 datos/ifs-19-1.gz
+          3e71f3e8b937513d4d1cb1735ed6c6fd6af50788477857c3813cd230730e3fca datos/ifs-2-0.gz
+          181dca47a43e78b79ca04ae151adf5b4b49904f5861d789dac463c3c50c6c682 datos/ifs-2-1.gz
+          5b6797109d070292343dcf0a7bbd96239dba00d8046b4de4178a67869b7ce4c0 datos/ifs-20-0.gz
+          03c66cef9a264dcc2982ca174ddb05b787300a6cf96e8e2e7b00287e63d9f786 datos/ifs-20-1.gz
+          be5e62f1a877a9dd1305540afe598138c9e15c085270964a80f6f5e8dd4878ef datos/ifs-21-0.gz
+          365feb4f3eede1ea11d192c9e7400798767e55b613fdcf4c433c31d70a2d4e06 datos/ifs-21-1.gz
+          f347b3781678ab01ae02c86ae1a8692440da7234fa441d4c573bd158f719e01d datos/ifs-22-0.gz
+          0efdbade2ff15f0657cb40a2e612619bfad397b89a8a732459a09e62fba049fa datos/ifs-22-1.gz
+          4aac1700743dce65d56ac5f101ce50abd0a87fbea7a678ecfbf3963e3ae4c65d datos/ifs-23-0.gz
+          8a4dc12f006e1118b52c37864ecab111cb48b2f527c668fdbfcbbdebd83d16d5 datos/ifs-23-1.gz
+          c0b89a9e499ba5df81e30fe6df5a4311cf75fd0639aa09e05bf87a76e45d7395 datos/ifs-24-0.gz
+          0a0daeae4f8ed7096c2d019b96c878511f4d71676648c98fa6936dc2c589c818 datos/ifs-24-1.gz
+          f6efea7a8406f3e30c6397a66e678ec2107ccf137604ef08a65a5f0aeff8c68c datos/ifs-25-0.gz
+          5b03c8f4f3ac46cbee6b1d7d05bfd70b6df0717aa9ae07bd18e3d75d9aba307d datos/ifs-25-1.gz
+          9b7e8d3a8c4d29771a4172ce7a8173bba8ae14e15d5819ba691ecfa10f253be2 datos/ifs-26-0.gz
+          6689a27742851e9dc4ab502dfb7c1825bfba798ecf174f6e6c4e589876a03f77 datos/ifs-26-1.gz
+          eb59c079323a70698b3b65c1539bc5beaf12d4289e4e3baf67e957336a3ed6a5 datos/ifs-27-0.gz
+          b76958acbf7fe8b2f484ad74b5972999b42570f0ea6f7a0e83c1465724478aeb datos/ifs-27-1.gz
+          4efc9688941b5d0882df8bcfc57e330a69c65d11dec4bd5d86966c702b32f273 datos/ifs-28-0.gz
+          6d4a458fa5b519db56ddd2fb6dcb2db5fd94d2464e51c204f6d6c508cbbc1f7e datos/ifs-28-1.gz
+          2b1e18f7ae2ea2f1e3de17ed117b61547b06ceaca81a78197c375256c26a0854 datos/ifs-29-0.gz
+          c532ca33811200bd16859bad6ce40ffbfb749bce8f1e571d74903df61622643b datos/ifs-29-1.gz
+          e97eab0265d0155c240196de49231379c1ef618a5fc226e5f681990b8000e8fa datos/ifs-3-0.gz
+          8155d66fe27813d9674d7961042b8403b2c1052489645eacb90483d1072c33bf datos/ifs-3-1.gz
+          82764b6a3974e66a98d4de868ec4f4ec83dab5023d4cfc463b23429ec92738da datos/ifs-30-0.gz
+          d0b76f027ce50bba10f4f555a7e3915627a48cee820492e019f2a25afcf90d2e datos/ifs-30-1.gz
+          a69148954602a5344697c21b4648eafcd85a1e6d9250b38d2277297659da2478 datos/ifs-31-0.gz
+          bd4ea0f603f780924859dd56a1be3bc97441684097953bf6b01e1ca8f48c7fc9 datos/ifs-31-1.gz
+          129e7c601d2cba2aa3fb11a65f58a8c5697bd04d7887e3d4c35d71d808a4f7a6 datos/ifs-32-0.gz
+          e3177daefc1b707c14dd8bbdcf3de8ea43f063d5b98e985e725cb9d37962fc21 datos/ifs-32-1.gz
+          0e68887f2dfbe57f0914a6615bc14965c61ea426ca871d41a6c4dc62a5a5dc53 datos/ifs-33-0.gz
+          2473e9afdac1f7f1d99741ad3bd9d5af2851b4f4a38f35e9d6a520087c33bc2b datos/ifs-33-1.gz
+          e7adc1cc8b4de23875d3758d742635ad22aceab86beb588c8e41befa84a305f9 datos/ifs-34-0.gz
+          cf2458d7b9b96cf9fd8e21fb8beccc34d4eb413354461fc3e0d8476b3b00b93e datos/ifs-34-1.gz
+          b381d20ab8c947fea1fa39baadc2c2ea5a4a7a5f2fd7bbcb1f8eba39adeeb133 datos/ifs-35-0.gz
+          7ad02ff8d66905b3148e65f6c9c02187f87733e5a6eddb8c2ced9bf9ad291921 datos/ifs-35-1.gz
+          721fee7261974cb0ff1db2513efe16ea06a4a1a440bba640684e9f8babee3e4b datos/ifs-36-0.gz
+          5216664aa7567e2ecc3cd330133c36b7913a809022854f585a6a4e3dc4fc612d datos/ifs-36-1.gz
+          3b5377b617919fe2745378192c6872eb82b5faf6cb1c7331033ff17122ea9875 datos/ifs-37-0.gz
+          2c5170d5c396e2d206639cf967525e1524eda99e049a38bbfc3338024bf0e7b6 datos/ifs-37-1.gz
+          e66b50d0eca0980b4c650a2e381c840f58921ce3f7e918495a1d2605524a1bf7 datos/ifs-38-0.gz
+          aefe662a3dac3c2edc5459ea73972b60334c68a5745155b6871a97dd7a8915d1 datos/ifs-38-1.gz
+          59321dabf4b7777ef5e1387930eef784df805f342f8063ea717433e6b79991bb datos/ifs-39-0.gz
+          a28c13a541bff5535ce3e8491dbbe00063571983404529152867cd5f4d17c018 datos/ifs-39-1.gz
+          1b439c41d3c677042a1e45b9c0c45da44c75bbf3d7b02844fb4db5b35b252bfa datos/ifs-4-0.gz
+          f9eea57851125bfa26f63d5abdaa99b6bb7a2c1716f7d671cb08c5a4c2a350e3 datos/ifs-4-1.gz
+          2bc3aedfe0e4f77d1987f8011fedb75b3feb65f038ae645ae0ce1f75031e894f datos/ifs-40-0.gz
+          5b82b0c864fac033157b2056abe503a4d3bcb8a99786e2f5bccd848ee023f2bb datos/ifs-40-1.gz
+          ac35cc2983882d32d270643942d46bf493ff9678f5a6a561f50a46213d124ec5 datos/ifs-41-0.gz
+          89ca034bd63b3f1ce95071c30039416aab031bd5373df41fa82523bac33673f8 datos/ifs-41-1.gz
+          27ffc8c264fe04ded8cbf979063a7d6e7f14873b19801afcc9cd282589fca95d datos/ifs-42-0.gz
+          5903ee1f66ad1908236d749f44a2ad86facb8e0066528124215faca7bc27035a datos/ifs-42-1.gz
+          5ba3388d7ee6c2d1c5bf17253c0793d7160aa5028a53d26e0e454fa756915ab8 datos/ifs-43-0.gz
+          dea700c292e75505d25993522d23f9f38863ab396edb8cfc0e54c4a94c60bc59 datos/ifs-43-1.gz
+          b7c9df54dde0159de8f5114c4ea77ced4803aaed32d71fd605d41649a2f0cded datos/ifs-44-0.gz
+          f1ddf34e0d21c716c6c581afe9c3aa4ebd4e2ea9fb93e0ff8fef43337436bf1b datos/ifs-44-1.gz
+          fe48dcd3a86ba44e6d747a636465c0a2242be9e084addfef41a652ca87183d30 datos/ifs-45-0.gz
+          fbe0ff51d2e8130e07e645c64b32b432f14c4482d824ccd562832d47ffa37e87 datos/ifs-45-1.gz
+          ef59dc434404b4ba15168520d27e6a10c640b7bee6b201186c910f6a314f77fe datos/ifs-46-0.gz
+          59e0894048a0832e84b07384d541c1ad48f844c92b0f1d7240eaba2aba819a44 datos/ifs-46-1.gz
+          be36670dea67325cf22b9d8f34d6351afaba5236d29b86f0a6bc1b21a40d0f1e datos/ifs-47-0.gz
+          cfbb3245687d3818e328875afbf24aea6164bea32922e959cb25af7cf4e6bdb6 datos/ifs-47-1.gz
+          b48bafd37289d03ffe59b749be5666d16e489d118dcf4d2b4b62ad85910ce49e datos/ifs-48-0.gz
+          2ea546009d1ad25c31a90c44a86c9205ed1d73793b73a1e86caf76de91f0172d datos/ifs-48-1.gz
+          b68acf7288c6c1a7768d45ca4adf0047f1ef2b46993cfcdee3d3b3f8c16c742e datos/ifs-49-0.gz
+          4756992fcf821aedbe1068b0e25dda1f1c75c17233079a6c5febb28f7e8a31fe datos/ifs-49-1.gz
+          ccd70854c82505bfda0454248f146d6eaf8a03591f5e612533c7e2e13a2c9cfd datos/ifs-5-0.gz
+          d583c18c800b46dfe15a199cb18a297729e05b6136a20188df21520857601ce2 datos/ifs-5-1.gz
+          cfddea9f043cb20f5fdcb0a02be69615403fa5360c24ddc59713e4cd6094e8ae datos/ifs-50-0.gz
+          c1e6df4b1fe6b7c9e9fa26989a52c45f6282b52d4e4db6f69699dd9cfff319f1 datos/ifs-50-1.gz
+          fab4580f02c8a08388128a2692dce0308b7ecc2731e736f155d5e22085c6e0d9 datos/ifs-51-0.gz
+          6a25674009b89deaa78cb769e39c06dbab705e2a79c696ae03799e6f76c1ae21 datos/ifs-51-1.gz
+          314426d6320ecd4ace34c6d01825c47ece2f04401a49a93d0b3f635cbd259f26 datos/ifs-52-0.gz
+          43d118287bdd41a0823e252449de6c1a1744f93f418fa9256c921512013f99c4 datos/ifs-52-1.gz
+          11ba09401b8ebba78b0e87693b53df4fafeb61bce10f99dfea6a919b4fb2003c datos/ifs-53-0.gz
+          6a5b058a3113a44612c02ecc688f7b50d47b951e910820e011a86bcaa1d42a38 datos/ifs-53-1.gz
+          f38a600a162e3e6282404631ff91fe6a5769f44c6736cf6f770e37bf24b93fcf datos/ifs-54-0.gz
+          961e2ebd997cd94c9f21ecccf710e428768e2c412bea1a38c849f6dcb19b8887 datos/ifs-54-1.gz
+          72694e58b98e5c2af69eae7816956490c471b44818b6d590c4b1d29d510c5546 datos/ifs-55-0.gz
+          06ce91852afde5b7393febdc9b7e5744c6969a94ec65513ec459909c4a2ae57a datos/ifs-55-1.gz
+          1a83a060e97322d9970c8ff1605c9fdd5cf327e11deee92a569e8aa3b2e01b5b datos/ifs-6-0.gz
+          25e6b17ce9ef5d6962e5a08efb56fd453af69733c1774d5c928e5ab4e253eff6 datos/ifs-6-1.gz
+          7d92acb07cc29764057496eef1bba7ae1c147df2fb05e033a7cefe5de5c94a24 datos/ifs-7-0.gz
+          ec36811161decbb03a90f3558ca6e59a385fe436b10e2905cfa01a7e5b605929 datos/ifs-7-1.gz
+          e1e98db262066b5bb2884bd622890b716064ccf011af9944f6ab0781ebe8fffa datos/ifs-8-0.gz
+          7b7b558bc180f3ac75369775e1202353c5e5371206ace4e7b1dc4d18344a0a65 datos/ifs-8-1.gz
+          c5ff8a04da2ad5a5805ab667a0419b5a1127189a7608e3813f639cdfbb37f050 datos/ifs-9-0.gz
+          9f499709b4cf051f4dae704037f8e5eb4a06d807791b4f6c66ed6f63c935601e datos/ifs-9-1.gz
+          306813719b92e0308e2de11e023d4db51555ff5066a07daba0b6ea4018e07f18 datos/lluvia-0.gz
+          9e452882a643810d463353512a5df97efe74c49d4bb274d3b85b5e09734222cf datos/lluvia-1.gz
+          16a54f6e8de1747b1c5eed208a4c2b11ed481f81536241c27315c9e4598304a7 datos/lluvia-10.gz
+          6252c1439c194b2ffbbdf7921c37882cc0833021b77137e4c983381b52166b0a datos/lluvia-11.gz
+          8c060d53707ee21c316394d22afada7648b405ab34820b03a3dfe86f73731975 datos/lluvia-12.gz
+          fb6e244fad1db0ad1eb2640bc259bd16d65440e2802de2024270bae6682e9ea9 datos/lluvia-13.gz
+          8de6a58c89b25a06f0fa37d59894e02d22a3b1f2e8c65dd3954ddd75cebd1088 datos/lluvia-14.gz
+          eefe5b81f15566ecc8f581e48fde1723a09e103135269525549bd4ae7f306054 datos/lluvia-15.gz
+          4e1e6135dea62b8ac55f85fe458c09c4bb340062a3e56e84c96a5ebd8ff6a679 datos/lluvia-16.gz
+          3553a6fb6bebd9c1c64bff97d5738cd56f31906e66c047852fb2afab2bcb9309 datos/lluvia-17.gz
+          1f3165fd4a5c15765d73ebc08c8f2eecee5c117f79972bec1d3c9c2a05524279 datos/lluvia-18.gz
+          69ca6259115af01b1793b9de7dde91ccb455a6e7247860ed70d43910f83ba75b datos/lluvia-19.gz
+          1a1ba344ca3324151d34f83791d711030ab7894541c11db7b5e83a6911d02cfc datos/lluvia-2.gz
+          877862e8a6265b2fe4d28b1ce1a1fa5f8730cd90b66a84c6532cd76aabb617d2 datos/lluvia-20.gz
+          df5cc525aaacb8aeca9ee1f44daa59524148411c91555c16ec0bb306c131901b datos/lluvia-21.gz
+          908f451aa8c2ce1a1d690dd8c632601bc9d611d62474355d8e8928b4c901fb2b datos/lluvia-22.gz
+          803717bd56dcb01d6c45ffb0f509480a5612d1a784283da030ab062528b40b5d datos/lluvia-23.gz
+          2100bcb9ccbb08d25172f9fb27c2373389a7c72f98236e349735d2702cc15438 datos/lluvia-24.gz
+          d265919cc8377faeebc5c03e6b2d51e964f362963fbbb3f8f6ab28d8116abb12 datos/lluvia-25.gz
+          1c4d2886c020739578e802ed6b85af341bf2936ea93d020d8a020c41447b3ce6 datos/lluvia-26.gz
+          ebb41e6f637a2405bc57f57f2ef3a0767d490d822da76c9f02a1b35b0b5beb76 datos/lluvia-27.gz
+          904a942486db0b856007abb45d4f50b3ad5613eeafa780a1e797bce0532bcdf3 datos/lluvia-28.gz
+          ac1c14f8a5ab78039f0367fc3cb1a6224d613e989f9d50dbc7c96ea7eed22a65 datos/lluvia-29.gz
+          0b130c4616249365be0e96dfe9d22cae85af99906fda2e36736e0ea5e0cb8777 datos/lluvia-3.gz
+          fa01af71c20757f5c5c24a3c57e1094ac32837c815e3bfeee86cc6b940e4e317 datos/lluvia-30.gz
+          aa9ec91fbc3d4dd48be2bf279a7bec925a98ba38121ce1e34e50f03592e942fe datos/lluvia-31.gz
+          fda9fd11d86d2af39b29677bad3e84e00dfe3bb37e39191818f845e3a41bca1c datos/lluvia-32.gz
+          b7c68f1f64e0df8baa571b640d8c8cf6ee673382a2cae03e89ff74ac7fcd979e datos/lluvia-33.gz
+          43e275c89754635872806ab4faa24ac0bde1426a3f87a85ebfa6771cbee52eaa datos/lluvia-34.gz
+          73efb4beac68287bbcb9b1f3ede70204e290874b52bfa6f148ca6bb99bff0479 datos/lluvia-35.gz
+          48a4c728970da5d735937bc19d2320aca921402226634efbf611392fb931260c datos/lluvia-36.gz
+          0e0cac68d28a7d4475e7b89bb2eb42deac59520293b04e77fa35637440517b11 datos/lluvia-37.gz
+          1cc95e3c70ddb8b82790025d9fb8ba42b28cfabc79102ea322abe69b6cc1cee9 datos/lluvia-38.gz
+          70ea6e5780200ad3e65cb80a58cf04cae03a1d5da371401bfc4a7bc4bab2af1a datos/lluvia-39.gz
+          ba3a88e45b63815f9df05518d49d688fe7794a7a5a5c674737fd01fc1be32df2 datos/lluvia-4.gz
+          9c2e5a922fde1b54c42da289962a2511e200d25d36be144f24343e674c9901e9 datos/lluvia-40.gz
+          ce82529776a18dde0e44b74e45bbdc2b663c52cfb1d26111f4a0ba799706057c datos/lluvia-41.gz
+          e1d875a119e9048480fba65e12be80f9c3743799cb43b9ba70add1eb9c84091c datos/lluvia-42.gz
+          d8607ed171880e5fd52cc613a89bc0c82cfc5bbd91ec18a37a210ade103762ff datos/lluvia-43.gz
+          35d5e5eb0bc14133a779dad7e9a0b6971c0ec42e1a48f3bec8f7d72ddf60eac0 datos/lluvia-44.gz
+          36f2415a7fe7be50f7443b69833c4db4211c3bdc7e9f8843730d987b21288850 datos/lluvia-45.gz
+          6d1caa3b8e8157214d6675e512955391c4eb10bd5c8d906f90e3c8932462f7d5 datos/lluvia-46.gz
+          1a6903255e8b1eacdfd98f85e1fa413c5804026910fb2692afa843356ffefeba datos/lluvia-47.gz
+          05e97004ce622f67d6491cb8275997e201f2f01e8317eda8fca72298eaefa1d7 datos/lluvia-48.gz
+          dc2826a14ef324d4bc2851ab7ec92031525a129f27d32f0a377ec7816635d1d1 datos/lluvia-49.gz
+          e9f84028dae4808641e311a6d715548657bb9653af7c353cca1b6cac32917cd6 datos/lluvia-5.gz
+          955cef3ead412b485659c09f1568b3d05f78b7c11a52aeb6a8f1048a2362424f datos/lluvia-50.gz
+          0edd96c0a106c36badb6ac12f51bc7aaa1cba86fe154847a19c53dc1139e0ed2 datos/lluvia-51.gz
+          70eed1481027a275a2d6ecc8e8a6e2d13e580a65757c829772ad0d478bdbaf1e datos/lluvia-52.gz
+          b22cd23aca46f085f91e2ef3a836d2c103731766e42c5d11d870015b5064152e datos/lluvia-53.gz
+          547dcf3253252d7db08fffde45f9fc34be38334b2fd7b4268ce921e230e44bb6 datos/lluvia-54.gz
+          80d5988b5d9521d27ee6375e9c0a40ce538974d76d2784ad784bf8071b95ced2 datos/lluvia-55.gz
+          45857474f8fe31f0f983564c467b61f58926ecf91b4acb08abc7fc037e1f3ede datos/lluvia-6.gz
+          ea9b3b53c9c85065a45ffb142814345de4f397342c6c5dc0ffa3e75ebe479613 datos/lluvia-7.gz
+          8789ae8224a8ef36528b54a02d060a129be46505f6ddc37e2a54370aee7a52ed datos/lluvia-8.gz
+          7690841bd04489e48a9ff3d71f1cf4a8ccb65f9daf77c4a7bbda0a9f1f48fc46 datos/lluvia-9.gz
+          f6a1b87ff08874e32b84d0776c0366dc1e443acc601ff5d04b62f3fc442af39a datos/probabilidad-0.gz
+          734bfaa386d993103929f985485a6c516792a11204b1ad04025830499b468ecb datos/probabilidad-1.gz
+          cbdc6028245a9c0ebef5c7f0b6315333db842d1e21c0ac50cc02707d23c79cfe datos/probabilidad-10.gz
+          98f70f3c784541d525a4babf93055da75b33f97235caa0271cdc7098b5410648 datos/probabilidad-11.gz
+          7d067cf5476fb7135e122118bbfec03b2cb412d170eb9d7bf3d0736a149a14a4 datos/probabilidad-12.gz
+          7bcae9516e896cad039dc3196e9167a24d35e1c319b7986aa086c54fa147a3ad datos/probabilidad-13.gz
+          a8526f34587c0ee960782fd3ca71ccacab31649de1220c225381a9d1476c790b datos/probabilidad-14.gz
+          891c959a5b7d32596bd7e87e25e62bdb20dc0d66b43fe73ad67abb6dd9e1aa2a datos/probabilidad-15.gz
+          fe81ca616fc0a914ded6e9a11169419e19f9ca78b4ba20562268766ad92318fc datos/probabilidad-2.gz
+          99e65654b0d04850e79eff537e2d5192a6bc62a86014c33da6149e323c12c704 datos/probabilidad-3.gz
+          164864a0f05ba9ec0fd7af8cfaa9b041f73fa044cb39ad39923e7e5dda55b5d3 datos/probabilidad-4.gz
+          1294a38c1a08ac50db2d23ed388adca9fae7929fb5d27d69a4ad0220b746116c datos/probabilidad-5.gz
+          e7e97771a08b2076ea063013bc931c6b26b3a6b518ad7cc389196cedece05783 datos/probabilidad-6.gz
+          8b4ef871845ee50e61794eb71d93dcf145ac347a23d22ca5d0139a44e0521ee3 datos/probabilidad-7.gz
+          770cfc98bd77fd3fc10070808a577f0f62c91e7d563635365497f4635e957a76 datos/probabilidad-8.gz
+          6b31fbc67d725c38eaba5ab63d6b34c8cec2ff1426004a5ae8894b076cb8c344 datos/probabilidad-9.gz
+          463eee44df046bc257009afbce0ff7014e3f7bbeb14df52a70bb861b545675aa datos/pueblos.gz
+          880d83fb80cd37c0272460288c32e78571566d2ce0c3598d5f396be984f3b767 index.html
+          1e5e32bebcdd2a994ba1dcde7b3a8176ce391064439de2c860f1f55659e24b89 licencias-cartografia.txt
+          a45004121b90ace60e09dc6d1d8310ab6819a7e9e5019f223ed01e12d3b013ee mapa.js
+          3331d4ece8abf8b4239c05cedfd84655469ac12ab5fc2616e9925c9e7da6aded municipios.js
+          '''.strip().splitlines()
+
+          def transfer(line):
+              expected, name = line.strip().split(' ', 1)
+              path = Path('colombomaps', name)
+              for attempt in range(3):
+                  try:
+                      with urlopen(SOURCE + quote(name), timeout=45) as response:
+                          data = response.read()
+                      if hashlib.sha256(data).hexdigest() != expected:
+                          raise ValueError(f'La suma de {name} difiere de la publicación aprobada')
+                  except (OSError, ValueError):
+                      if attempt == 2:
+                          raise
+                      time.sleep(2)
+                  else:
+                      path.parent.mkdir(parents=True, exist_ok=True)
+                      path.write_bytes(data)
+                      return
+
+          with ThreadPoolExecutor(max_workers=8) as executor:
+              list(executor.map(transfer, manifest))
+          print(f'Verificados {len(manifest)} archivos.')
+          PYTRANSFER
+      - name: Guardar copia de la aplicación en la rama de publicación
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add colombomaps
+          git commit -m 'Transfiere la versión aprobada de ColomboMaps'
+          git push origin HEAD:colombomaps-publicacion
