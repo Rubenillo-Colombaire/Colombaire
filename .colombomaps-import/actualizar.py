@@ -107,7 +107,7 @@ def make_surface(run, step, idx, grids, directory):
     gust_hours = 0
     units = {'10u': 'm s**-1', '10v': 'm s**-1', '10fg': 'm s**-1', 'tp': 'm', '2t': 'K'}
     for key in SURFACE:
-        if step == 0 and key in ('tp', '10fg') and key not in coarse:
+        if key not in coarse and (key == '10fg' or (key == 'tp' and step == 0)):
             data[key] = np.full((721, 1440), 0 if key == 'tp' else -3276.8, dtype='f4')
             continue
         data[key], duration = retry(lambda: read_field(coarse_url, coarse[key], .25, units.get(key, '(0 - 1)')))

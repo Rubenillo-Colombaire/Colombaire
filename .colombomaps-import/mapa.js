@@ -873,7 +873,7 @@ function updateLayer() {
   const period=probabilityPeriod();
   const timeText=zoneDay(start)===zoneDay(date)?localClock(start)+'–'+localClock(date):formatPeriod({start,end:date});
   get('map-subtitle').textContent=state.layer===0?'A 10 m · '+localClock(date):
-    state.layer===1?(gustSpan?'Racha máxima · '+gustSpan+' h · '+timeText:'Sin racha para el inicio de pasada'):
+    state.layer===1?(gustSpan?'Racha máxima · '+gustSpan+' h · '+timeText:'Sin salida de rachas para esta hora'):
     state.layer===2?(period?'≥ 1 mm · '+formatPeriod(period):'Sin intervalo ENS'):
     state.layer===3?(rainAvailable?'Previsión '+state.duration+' h · '+timeText:'Intervalo sin salida del modelo'):
     state.layer===4?'A 2 m · '+localClock(date):'Cobertura prevista · '+localClock(date);

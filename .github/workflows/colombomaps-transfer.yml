@@ -23,7 +23,9 @@ jobs:
           tar -xzf /tmp/colombomaps-ui.tar.gz -C colombomaps
           cp .colombomaps-import/mapa.js colombomaps/mapa.js
       - name: Cargar la previsión de ECMWF
-        run: python .colombomaps-import/actualizar.py colombomaps 2026120300
+        run: |
+          python .colombomaps-import/actualizar.py colombomaps 2026120300
+          python .colombomaps-import/verificar.py colombomaps
       - name: Guardar la aplicación en la rama de publicación
         run: |
           git config user.name "github-actions[bot]"
