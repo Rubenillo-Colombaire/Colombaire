@@ -12,7 +12,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="style.css?v=3.5">
 <style>
 /* Perfil autocontenido: no depende de style.css actualizado */
@@ -162,7 +162,7 @@
         </button>
         <button type="button" class="module cb-luna-wide" onclick="window.location.href='./colomboluna/index.html'"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.5A9 9 0 0 1 9.5 3.2 9 9 0 1 0 20.8 14.5Z"/><path d="M17 3v4M15 5h4"/></svg></span><b>COLOMBOLUNA</b><small>Calendario y observatorio lunar</small></button>
       </div>
-<section class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=24" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section><a class="cb-luna-feature" href="./colomboluna/index.html"><span class="cb-luna-disc"><img alt="Fase lunar estimada" hidden></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron">›</span></a>
+<section class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=25" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section><a class="cb-luna-feature" href="./colomboluna/index.html"><span class="cb-luna-disc"><img alt="Fase lunar estimada" hidden></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron">›</span></a>
 
       <section class="cb-mobile-weather" aria-label="Tiempo actual del palomar">
        <div class="cb-sky-cloud" aria-hidden="true"></div>
@@ -569,7 +569,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0e';
+   const CURRENT='1.0f';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
    const action=document.getElementById('cb-update-action');

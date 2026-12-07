@@ -17,10 +17,9 @@ const models = [
   ["ARPEGE", "meteofrance_arpege_world"],
 ];
 const cardinal = ["N", "NE", "E", "SE", "S", "SO", "O", "NO"];
-const arrows = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
-const weekCardColor = [210, 234, 249]; // The darker of the two card backgrounds in bocetos.css.
+const forecastCardColor = [210, 234, 249]; // The darker of the two card backgrounds in bocetos.css.
 const metricSymbols = {
-  temperature: ["Temperatura máxima y mínima", "M10 4v11a4 4 0 1 0 4 0V4a2 2 0 0 0-4 0Z M12 12v7"],
+  temperature: ["Temperatura", "M10 4v11a4 4 0 1 0 4 0V4a2 2 0 0 0-4 0Z M12 12v7"],
   wind: ["Viento y dirección", "M3 12h16m-5-5 5 5-5 5"],
   gust: ["Rachas", "M3 6h12m-3-3 3 3-3 3 M5 12h16m-3-3 3 3-3 3 M3 18h12m-3-3 3 3-3 3"],
   pop: ["Probabilidad de lluvia", "M12 3v1m0 8v7a2 2 0 0 0 4 0 M3 12a9 8 0 0 1 18 0c-3-2-6-2-9 0-3-2-6-2-9 0Z"],
@@ -452,20 +451,15 @@ function tile(caption, icon, selected, lines, pick) {
   picture.width = 45;
   picture.height = 45;
   button.append(title,picture);
-  for (const [text, highlight, metric] of lines) {
-    const label = document.createElement("small");
-    label.classList.toggle("reference-hit",!!highlight);
-    if (metric) {
-      label.classList.add("week-metric");
-      label.append(metricSymbol(metric));
-      const values = document.createElement("span");
-      values.className = "week-values";
-      appendParts(values, text, weekCardColor);
-      label.append(values);
-    } else {
-      appendParts(label,text);
-    }
-    button.append(label);
+  for (const [metric, values, highlight = false] of lines) {
+    const row = document.createElement("small");
+    const reading = document.createElement("span");
+    row.className = "forecast-metric";
+    row.classList.toggle("reference-hit",highlight);
+    reading.className = "forecast-values";
+    appendParts(reading,values,forecastCardColor);
+    row.append(metricSymbol(metric),reading);
+    button.append(row);
   }
   button.addEventListener("click",pick);
   return button;
@@ -496,11 +490,11 @@ function fillWeek() {
   nextDay.disabled = dayIndex === dataset.daily.length-1;
   dataset.daily.forEach((day,i) => {
     const lines = [
-      [["↑",reading(day.max,"°","temperature",rounded),"↓",reading(day.min,"°","temperature",rounded)],false,"temperature"],
-      [[reading(day.wind," km/h","wind",rounded),Number.isFinite(day.direction) ? cardinal[degreeIndex(day.direction)] : ""],false,"wind"],
-      [reading(day.gust," km/h","wind",rounded),day.gust>=gustReference,"gust"],
-      [reading(day.pop," %","pop",rounded),false,"pop"],
-      [reading(day.precip," mm","precip"),false,"precip"],
+      ["temperature",["↑",reading(day.max,"°","temperature",rounded),"↓",reading(day.min,"°","temperature",rounded)]],
+      ["wind",[reading(day.wind," km/h","wind",rounded),Number.isFinite(day.direction) ? cardinal[degreeIndex(day.direction)] : ""]],
+      ["gust",reading(day.gust," km/h","wind",rounded),day.gust>=gustReference],
+      ["pop",reading(day.pop," %","pop",rounded)],
+      ["precip",reading(day.precip," mm","precip")],
     ];
     list.append(tile(dateLabel(day.stamp,shortDate),codeIcon(day.code,true,day.precip),i===dayIndex,lines,() => pickDay(i,true)));
   });
@@ -512,12 +506,13 @@ function fillHours(recenter) {
   const before = list.scrollLeft;
   list.replaceChildren();
   hoursOfDay().forEach((row,i) => {
-    const from = Number.isFinite(row.bearing) ? " "+cardinal[degreeIndex(row.bearing)]+" "+arrows[(degreeIndex(row.bearing)+4)%8] : "";
+    const from = Number.isFinite(row.bearing) ? cardinal[degreeIndex(row.bearing)] : "";
     const lines = [
-      [reading(row.temperature,"°C","temperature",rounded)],
-      [[reading(row.wind," km/h","wind"),from]],
-      [["Rachas ",reading(row.gust," km/h","wind")],row.gust>=gustReference],
-      [[reading(row.pop," %","pop")," · ",reading(row.precip," mm","precip")]],
+      ["temperature",reading(row.temperature,"°C","temperature",rounded)],
+      ["wind",[reading(row.wind," km/h","wind"),from]],
+      ["gust",reading(row.gust," km/h","wind"),row.gust>=gustReference],
+      ["pop",reading(row.pop," %","pop",rounded)],
+      ["precip",reading(row.precip," mm","precip")],
     ];
     list.append(tile(timeLabel(row.stamp),codeIcon(row.code,row.daylight===1,row.precip),i===hourIndex,lines,() => {
       hourIndex = i;
