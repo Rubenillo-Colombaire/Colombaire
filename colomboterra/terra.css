@@ -1,0 +1,79 @@
+@font-face {
+  font-family: Marcellus;
+  src: url("../colombometeo/portada-atlas/Marcellus-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+body > .terra-masthead {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  width: min(calc(100% - 32px), 1068px);
+  min-height: 184px;
+  aspect-ratio: 3.6 / 1;
+  margin: 16px auto 0;
+  padding: clamp(18px, 4vw, 55px);
+  border: 1px solid #a0885a;
+  border-radius: 17px;
+  background: linear-gradient(90deg, #10271de0 0%, #142d2366 41%, transparent 76%),
+    url("imagenes/cabecera-arrozales.webp") center / cover no-repeat, #19382d;
+  color: #fff1d2;
+  text-align: left;
+}
+
+.terra-masthead .terra-copy { width: max-content; max-width: 100%; }
+.terra-masthead h1 {
+  margin: 0;
+  color: inherit;
+  font: 400 clamp(1.45rem, 6.15vw, 4.65rem)/1.05 Marcellus, Optima, Georgia, serif;
+  letter-spacing: .005em;
+}
+.terra-masthead .terra-rule {
+  position: relative;
+  display: block;
+  height: 2px;
+  margin: 13px 0 12px;
+  background: linear-gradient(90deg, transparent, #e1be7d 25%, #e1be7d 75%, transparent);
+}
+.terra-masthead .terra-rule::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  rotate: 45deg;
+  background: #e1be7d;
+  box-shadow: 0 0 0 4px #182f23;
+}
+.terra-masthead p {
+  margin: 0;
+  font-size: clamp(.85rem, 1.65vw, 1.23rem);
+  font-weight: 550;
+  letter-spacing: .055em;
+}
+.terra-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 7px 12px;
+  border: 1px solid #957c4e;
+  border-radius: 9px;
+  color: #174335;
+  background: #fcf8ed;
+  font-weight: 600;
+  text-decoration: none;
+}
+.terra-back:focus-visible { outline: 2px solid #266148; outline-offset: 3px; }
+
+@media (max-width: 520px) {
+  body > .terra-masthead {
+    align-items: start;
+    aspect-ratio: auto;
+    background-image: linear-gradient(180deg, #0d2419e8, #142d236e 53%, transparent),
+      url("imagenes/cabecera-arrozales.webp");
+    background-position: center, 74% center;
+  }
+}

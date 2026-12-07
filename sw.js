@@ -1,6 +1,6 @@
 // COLOMBAIRE v1.0c — actualización fiable para iOS/iPhone.
-const CACHE='colombaire-shell-v3.5.7-meteo-v25';
-const CORE=['./index.html','./style.css?v=3.5','./app.js?v=3.5','./weather.js?v=0.9z','./home-weather.js?v=1.0b','./manifest.webmanifest','./version.json','./splash-bienvenida.jpg','./cabecera-colombaire.png','./palomar.jpg','./genetica.jpg','./salud.jpg','./concursos.jpg','./guia.jpg','./calendario.jpg','./NotoSans-Regular.ttf','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png?v=2'];
+const CACHE='colombaire-shell-v3.5.7-portada-v1.0g';
+const CORE=['./index.html','./style.css?v=3.5','./accesos-ilustrados.css','./colomboterra/acceso.css?v=2','./colomboterra/imagenes/acceso-albufera.webp','./imagenes/accesos/maps-relieve.webp','./imagenes/accesos/meteo-claros.webp','./imagenes/accesos/luna-albufera.webp','./app.js?v=3.5','./weather.js?v=0.9z','./home-weather.js?v=1.0b','./manifest.webmanifest','./version.json','./splash-bienvenida.jpg','./cabecera-colombaire.png','./palomar.jpg','./genetica.jpg','./salud.jpg','./concursos.jpg','./guia.jpg','./calendario.jpg','./NotoSans-Regular.ttf','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png?v=2'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting()));

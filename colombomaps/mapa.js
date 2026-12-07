@@ -1,6 +1,14 @@
 
 import {createLocalCartography} from "./cartography.js?v=09.3";
 const get = id => document.getElementById(id);
+const originView = new URLSearchParams(location.search).get('origen');
+const returnLink = get('map-return');
+if (originView === 'meteo') {
+  returnLink.href = '../colombometeo/index.html#panel-fotografico';
+  returnLink.querySelector('.return-label').textContent = 'Volver a ColomboMeteo';
+} else if (originView === 'portada-meteo') {
+  returnLink.href = '../index.html#panel-meteo';
+}
 const forecast = JSON.parse(get('forecast-data').textContent);
 const geometry = JSON.parse(get('geometry-data').textContent);
 const hours = forecast.hours.map(hour => new Date(hour));

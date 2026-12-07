@@ -1,0 +1,51 @@
+/* La distribución aprobada conserva las tarjetas del inicio. */
+#inicio .hero-grid.hero-grid-terra {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#inicio .hero-grid.hero-grid-terra > .cb-luna-wide {
+  grid-column: auto !important;
+}
+#inicio .hero-grid > a.cb-terra-tile { text-decoration: none; }
+#inicio .hero-grid > .module.cb-terra-tile:not(.cb-weather-tile) {
+  background: linear-gradient(90deg, #173127f5, #173127dc 43%, #1731277d),
+    url("imagenes/acceso-albufera.webp") center 43% / cover no-repeat, #233d2c !important;
+  border-color: #9c8558 !important;
+}
+#inicio .hero-grid > .module.cb-terra-tile:not(.cb-weather-tile) .cb-line-icon {
+  color: #e6ca82 !important;
+}
+#inicio .hero-grid > .module.cb-terra-tile:not(.cb-weather-tile) :is(b, small) {
+  color: #f6ecd4 !important;
+}
+#inicio .hero-grid > .cb-terra-tile:focus-visible {
+  outline: 2px solid #327057;
+  outline-offset: 3px;
+}
+
+/* El observatorio lunar usa su tarjeta ilustrada dentro de la cuadrícula. */
+#inicio .hero-grid.hero-grid-terra > .cb-luna-tile {
+  position: relative;
+  min-height: 128px;
+  min-width: 0;
+  margin: 0;
+  gap: clamp(8px, 2vw, 18px);
+  padding: clamp(9px, 2vw, 18px);
+}
+.cb-luna-tile .cb-luna-disc { width: clamp(44px, 9vw, 88px); height: auto; aspect-ratio: 1; }
+.cb-luna-tile .cb-luna-copy { min-width: 0; }
+.cb-luna-tile .cb-luna-copy strong { font-size: clamp(17px, 3.2vw, 28px); }
+.cb-luna-tile .cb-luna-copy small { line-height: 1.15; }
+.cb-luna-tile .cb-luna-chevron { flex: none; line-height: 1; }
+
+@media (max-width: 500px) {
+  #inicio .hero-grid.hero-grid-terra > .cb-luna-tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+  }
+  .cb-luna-tile .cb-luna-copy { flex: none; }
+  .cb-luna-tile .cb-luna-copy small:first-child,
+  .cb-luna-tile .cb-luna-copy span { display: none; }
+  .cb-luna-tile .cb-luna-chevron { position: absolute; right: 7px; top: 7px; font-size: 19px; }
+}

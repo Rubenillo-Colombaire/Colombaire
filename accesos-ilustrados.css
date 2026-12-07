@@ -1,0 +1,46 @@
+#inicio .hero-grid.hero-grid-terra > .module:is(.cb-map-photo, .cb-meteo-photo) {
+  background: linear-gradient(90deg, var(--shade) 0%, var(--shade-mid) 55%, var(--shade-end)),
+    var(--scene) center 53% / cover no-repeat, var(--base) !important;
+  border-color: #9c8558 !important;
+  color: #f6ecd4 !important;
+  text-decoration: none;
+}
+#inicio .hero-grid.hero-grid-terra > .module:is(.cb-map-photo, .cb-meteo-photo) .cb-line-icon {
+  color: #e6ca82 !important;
+}
+#inicio .hero-grid.hero-grid-terra > .module:is(.cb-map-photo, .cb-meteo-photo) :is(b, small) {
+  color: #f6ecd4 !important;
+}
+#inicio .hero-grid.hero-grid-terra > .module:is(.cb-map-photo, .cb-meteo-photo):focus-visible {
+  outline: 2px solid #327057;
+  outline-offset: 3px;
+}
+.cb-map-photo {
+  --base: #153139;
+  --shade: #0c303be8;
+  --shade-mid: #092d36be;
+  --shade-end: #0b2d3874;
+  --scene: url("./imagenes/accesos/maps-relieve.webp");
+}
+.cb-meteo-photo {
+  --base: #172f49;
+  --shade: #142a43e3;
+  --shade-mid: #162d46b8;
+  --shade-end: #10243d68;
+  --scene: url("./imagenes/accesos/meteo-claros.webp");
+}
+
+#inicio .hero-grid.hero-grid-terra > .cb-luna-albufera {
+  border-color: #9c8558;
+  background: linear-gradient(90deg, #0b172b32, #0b172bc4 40%, #0b172b63),
+    url("./imagenes/accesos/luna-albufera.webp") center 63% / cover no-repeat, #101c30;
+}
+.cb-luna-albufera :is(strong, span, small) { color: #f6ecd4; }
+.cb-luna-albufera .cb-luna-chevron { color: #e6ca82; }
+.cb-luna-albufera .cb-luna-disc img { filter: drop-shadow(0 0 7px #cbd9ee48); }
+@media (max-width: 500px) {
+  #inicio .hero-grid.hero-grid-terra > .cb-luna-albufera {
+    background: linear-gradient(#0b172b24 5%, #0b172be0 96%),
+      url("./imagenes/accesos/luna-albufera.webp") center 63% / cover no-repeat, #101c30;
+  }
+}

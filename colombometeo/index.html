@@ -41,7 +41,7 @@
     <p id="location-status" class="location-status" role="status"></p>
     <p id="bench-demo-note" class="location-status demo-note">Demostración del panel</p>
     <div class="bench-grid">
-      <section class="bench-photo" aria-labelledby="bench-name">
+      <section id="panel-fotografico" class="bench-photo" aria-labelledby="bench-name">
         <div class="weather-art" data-sky="night" aria-hidden="true">
           <canvas class="bench-stars"></canvas>
           <canvas class="bench-moon" width="160" height="160"></canvas>
@@ -49,7 +49,7 @@
         <div class="weather-shade" aria-hidden="true"></div>
         <canvas class="bench-effects" aria-hidden="true"></canvas>
         <div class="bench-photo-content">
-          <a class="photo-map-compact" href="../colombomaps/" aria-label="Abrir ColomboMaps" title="ColomboMaps" target="_top" hidden>
+          <a class="photo-map-compact" href="../colombomaps/?origen=portada-meteo" aria-label="Abrir ColomboMaps" title="ColomboMaps" target="_top" hidden>
             <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <path class="tool-map" d="m8 19 15-7 17 6 16-7v35l-16 7-17-6-15 7V19Zm15-7v35m17-29v35"/>
               <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0"/>
@@ -86,7 +86,7 @@
       </section>
 
       <nav class="meteo-tools meteo-only" aria-label="Herramientas de ColomboMeteo">
-        <a class="photo-tool photo-tool-maps" href="../colombomaps/">
+        <a class="photo-tool photo-tool-maps" href="../colombomaps/?origen=meteo">
           <svg class="tool-art" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
             <path class="tool-map" d="m8 19 15-7 17 6 16-7v35l-16 7-17-6-15 7V19Zm15-7v35m17-29v35"/>
             <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0m8-5 7-3"/>

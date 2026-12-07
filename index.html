@@ -14,6 +14,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="style.css?v=3.5">
+  <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
+  <link rel="stylesheet" href="accesos-ilustrados.css">
 <style>
 /* Perfil autocontenido: no depende de style.css actualizado */
 .app > header.cb-banner-header {position:relative!important;}
@@ -60,7 +62,6 @@
   min-width: 0;
 }
 </style>
-<style>#inicio .hero-grid > .cb-luna-wide{grid-column:1/-1!important;width:100%;min-width:0}</style>
 <style id="cb-v49-isolation">#inicio .cb-mobile-weather,#inicio .cb-legacy-weather{display:none!important}.cb-v21-integrated{width:100%;margin:16px 0 22px;overflow:hidden;border-radius:20px}.cb-v21-integrated iframe{display:block;width:100%;height:900px;border:0}.cb-v43-consensus{margin:12px 0 22px;border:1px solid #c8dbe3;border-radius:16px;background:#f3f8fb;overflow:hidden}.cb-v43-consensus summary{cursor:pointer;padding:13px 16px;font-weight:750;color:#173d53}.cb-v43-consensus iframe{display:block;width:100%;height:780px;border:0}.cb-v43-note{font-size:12px;color:#486575;margin:0;padding:0 16px 10px}@media(max-width:650px){.cb-v43-consensus iframe{height:960px}}</style><style id="cb-v46-external-toggle-style">.cb-v12-integrated{overflow:hidden!important}.cb-v46-toggle-bar{display:flex;justify-content:center;background:linear-gradient(130deg,#0c416b,#2371a0);padding:5px 12px 16px;margin-top:-2px;border-radius:0 0 20px 20px}.cb-v46-toggle-bar button{border:1px solid #beddf3;border-radius:12px;background:#eaf5ff;color:#12476c;font:800 14px system-ui,sans-serif;padding:12px 22px;cursor:pointer}.cb-v46-toggle-bar button:focus-visible{outline:3px solid #ffb347;outline-offset:3px}</style><style id="cb-v47-unified-forecast">
 /* V47: the external control remains outside the iframe for reliability, but is visually part of the forecast. */
 .cb-v12-integrated{border-radius:20px!important;overflow:hidden!important;background:linear-gradient(125deg,#10466f,#2379a8)!important}
@@ -114,6 +115,7 @@
     <a href="./colombometeo/index.html"><span class="cb-menu-ico">☀</span><span><strong>COLOMBOMETEO</strong><small>Previsiones y modelos</small></span></a>
     <a href="./colomboluna/index.html"><span class="cb-menu-ico">☾</span><span><strong>COLOMBOLUNA</strong><small>Observatorio lunar</small></span></a>
     <a href="./colombopicas/index.html"><span class="cb-menu-ico">▦</span><span><strong>COLOMBOPICAS</strong><small>Seguimiento deportivo</small></span></a>
+    <a href="./colomboterra/index.html"><span class="cb-menu-ico">◇</span><span><strong>COLOMBOTERRA</strong><small>Mapas, GPS y registro visual</small></span></a>
     <a href="./colombomaps/"><span class="cb-menu-ico">◇</span><span><strong>COLOMBOMAPS</strong><small>Mapas meteorológicos</small></span></a>
   </div>
 
@@ -150,19 +152,31 @@
   <main>
     <section id="inicio" class="page active">
       <div class="cb-version-tools"><button id="cb-check-updates" type="button">↻ Buscar actualizaciones</button></div>
-      <div class="hero-grid">
+      <div class="hero-grid hero-grid-terra">
         <button class="module" data-go="palomar"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></svg></span><b>MI PALOMAR</b><small>Gestiona tus palomos</small></button>
         <button class="module" data-go="genetica"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 6-10 6"/><path d="M17 3c0 6-10 6-10 12s10 6 10 6"/><path d="M8 7h8M7 12h10M8 17h8"/></svg></span><b>GENÉTICA</b><small>Cruces y pelajes</small></button>
         <button class="module" data-go="salud"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3.5 12h4l2-3 3 6 2-3h6"/></svg></span><b>SALUD</b><small>Control y enfermedades</small></button>
-        <button class="module" data-go="concursos"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0z"/><path d="M7 6H4v3a4 4 0 0 0 4 4M17 6h3v3a4 4 0 0 1-4 4"/></svg></span><b>CONCURSOS</b><small>Calendario y resultados</small></button>
-        <button class="module" data-go="guia"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1z"/><path d="M12 6v15"/></svg></span><b>LA GUÍA</b><small>Todo sobre colombicultura</small></button>
         <button class="module" onclick="window.location.href='./colombopicas/index.html'"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 17h2"/></svg></span><b>CALENDARIO</b><small>Fechas y recordatorios</small></button>
-        <button type="button" class="module cb-weather-tile cb-meteo-wide cb-meteo-restored" onclick="window.location.href='./colombometeo/index.html'" aria-label="Abrir COLOMBOMETEO, comparación de modelos meteorológicos">
+        <button class="module" data-go="guia"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1z"/><path d="M12 6v15"/></svg></span><b>LA GUÍA</b><small>Todo sobre colombicultura</small></button>
+        <button class="module" data-go="concursos"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v7a5 5 0 0 1-10 0z"/><path d="M7 6H4v3a4 4 0 0 0 4 4M17 6h3v3a4 4 0 0 1-4 4"/></svg></span><b>CONCURSOS</b><small>Calendario y resultados</small></button>
+        <a class="module" href="./colombopicas/index.html">
+          <span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21 17 7M7 17C2 7 15 1 21 3c2 6-4 19-14 14ZM12 12h7"/></svg></span>
+          <b>COLOMBOPICAS</b><small>Enseñanzas y picas</small>
+        </a>
+        <a class="module cb-terra-tile" href="./colomboterra/index.html">
+          <span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></span>
+          <b>COLOMBOTERRA</b><small>Mapas, GPS y registro visual</small>
+        </a>
+        <a class="cb-luna-feature cb-luna-tile cb-luna-albufera" href="./colomboluna/index.html"><span class="cb-luna-disc"><img src="./colombometeo/iconos/pictogramas/luna.webp" alt=""></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron" aria-hidden="true">›</span></a>
+        <a class="module cb-map-photo" href="./colombomaps/">
+          <span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h14a3 3 0 1 0-3-3M2 12h18a2 2 0 1 1-2 2M2 16h10a3 3 0 1 1-3 3"/></svg></span>
+          <b>COLOMBOMAPS</b><small>Mapas meteorológicos</small>
+        </a>
+        <button type="button" class="module cb-weather-tile cb-meteo-wide cb-meteo-restored cb-meteo-photo" onclick="window.location.href='./colombometeo/index.html'" aria-label="Abrir COLOMBOMETEO, comparación de modelos meteorológicos">
           <span class="cb-module-icon" aria-hidden="true"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17.5a5 5 0 0 1 .5-9.9 7 7 0 0 1 13.3 2.1 4 4 0 0 1-.8 7.8"/><path d="M12.2 3.2V1.7M17.9 5.3l1.2-1.2M9.3 5.5l-1-1"/><path d="M4 20h16"/></svg></span><b>COLOMBOMETEO</b><small>Previsiones de 7 días</small>
         </button>
-        <button type="button" class="module cb-luna-wide" onclick="window.location.href='./colomboluna/index.html'"><span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.5A9 9 0 0 1 9.5 3.2 9 9 0 1 0 20.8 14.5Z"/><path d="M17 3v4M15 5h4"/></svg></span><b>COLOMBOLUNA</b><small>Calendario y observatorio lunar</small></button>
       </div>
-<section class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=25" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section><a class="cb-luna-feature" href="./colomboluna/index.html"><span class="cb-luna-disc"><img alt="Fase lunar estimada" hidden></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron">›</span></a>
+<section id="panel-meteo" class="cb-v21-integrated cb-v12-integrated" aria-label="Paneles meteorológicos aprobados"><iframe id="cb-v21-frame" src="colombometeo/index.html?vista=paneles&amp;v=27" allow="geolocation" height="900" title="Previsión fotográfica, semanal y por horas" loading="eager" scrolling="no"></iframe></section>
 
       <section class="cb-mobile-weather" aria-label="Tiempo actual del palomar">
        <div class="cb-sky-cloud" aria-hidden="true"></div>
@@ -569,7 +583,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0f';
+   const CURRENT='1.0g';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
    const action=document.getElementById('cb-update-action');
@@ -668,7 +682,20 @@ window.addEventListener('DOMContentLoaded',async()=>{
 <script src="weather-mobile-v2.js?v=2" defer></script>
 
 
-<script id="cb-v25-account-click">(function(){const entry=document.querySelector('.cb-v23-account-entry');const btn=document.getElementById('cb-profile-button');const dlg=document.getElementById('cb-profile-dialog');if(!entry||!btn)return;entry.setAttribute('role','group');entry.addEventListener('click',e=>{if(e.target.closest('button'))return;btn.click()});btn.addEventListener('click',()=>entry.classList.add('cb-v25-active'));dlg?.addEventListener('close',()=>entry.classList.remove('cb-v25-active'));})();</script></body>
+<script id="cb-v25-account-click">(function(){const entry=document.querySelector('.cb-v23-account-entry');const btn=document.getElementById('cb-profile-button');const dlg=document.getElementById('cb-profile-dialog');if(!entry||!btn)return;entry.setAttribute('role','group');entry.addEventListener('click',e=>{if(e.target.closest('button'))return;btn.click()});btn.addEventListener('click',()=>entry.classList.add('cb-v25-active'));dlg?.addEventListener('close',()=>entry.classList.remove('cb-v25-active'));})();</script><script>
+(() => {
+  const frame = document.getElementById("cb-v21-frame");
+  const moon = document.querySelector(".cb-luna-disc img");
+  window.addEventListener("message", event => {
+    if (event.source !== frame.contentWindow || event.origin !== location.origin ||
+        event.data?.type !== "cb-luna-preview" || typeof event.data.image !== "string" ||
+        !event.data.image.startsWith("data:image/png;base64,")) return;
+    moon.src = event.data.image;
+    moon.alt = "Fase lunar estimada";
+  });
+})();
+</script>
+</body>
 </html>
 <style>.cb-luna-feature{display:flex;align-items:center;gap:18px;background:linear-gradient(110deg,#07101f,#172c47);color:#fff!important;text-decoration:none!important;border:1px solid #526b88;border-radius:18px;padding:16px 20px;margin:0 0 18px;font-family:"Segoe UI Light","Segoe UI",system-ui,sans-serif;box-sizing:border-box}.cb-luna-disc{width:94px;height:94px;flex:none;display:grid;place-items:center}.cb-luna-disc img{width:100%;height:100%;object-fit:contain}.cb-luna-copy{display:flex;flex:1;flex-direction:column;gap:3px}.cb-luna-copy strong{font-size:28px;font-weight:300}.cb-luna-copy small{font-size:11px;color:#abc9e5;letter-spacing:.04em}.cb-luna-copy span{font-size:14px}.cb-luna-chevron{font-size:32px;color:#b9d9ff}.cb-luna-feature:focus-visible{outline:3px solid #b5d9ff}@media(max-width:480px){.cb-luna-feature{gap:10px;padding:12px}.cb-luna-disc{width:68px;height:68px}.cb-luna-copy strong{font-size:24px}.cb-luna-copy small{font-size:10px}} </style><script>window.addEventListener('message',e=>{const f=document.getElementById('cb-v21-frame');if(e.source!==f?.contentWindow||e.data?.type!=='cb-luna-preview'||typeof e.data.image!=='string'||!e.data.image.startsWith('data:image/png;base64,'))return;const img=document.querySelector('.cb-luna-disc img');img.src=e.data.image;img.hidden=false;});</script>
 <style id="cb-v26-parent-fix">#cb-v21-frame{min-height:0!important;overflow:hidden!important}</style>
