@@ -5,6 +5,8 @@ import { appendParts, cssRGB, valueColor } from "./escalas.js?v=13";
 import { searchMunicipalities, resolveMunicipality } from "./ubicacion.js";
 import { paintMeteors, paintStarField, projectStars } from "./sky.js?v=3";
 
+import { bindAutomaticLocation, deviceLocation, forecastSelection, selectForecastPlace } from "../ubicacion-compartida.js?v=1";
+
 const defaultPlace = { label: "Valencia", lat: 39.470, lon: -.376 };
 const view = new URLSearchParams(location.search).get("vista");
 const published = document.body.dataset.deployment === "public";
@@ -678,7 +680,7 @@ async function loadLive(target = place, nameFromGPS = false) {
     modelResults=null;
     modelButton.disabled=false;
     place=municipality ? {...target,label:municipality} : target;
-    if (target !== defaultPlace) rememberLocation(place);
+    if (target !== defaultPlace && !nameFromGPS) rememberLocation(place);
     dataset={daily,hourly,current:data.current?.time,timeZone:data.timezone};
     live=true;
     dayIndex=0;
@@ -703,6 +705,7 @@ byId("open-town-search").addEventListener("click",()=>{
   locationAttempt++;
   locateButton.disabled=false;
   locationStatus.textContent="";
+  if (!live && !forecastRequest) loadLive(forecastSelection() || savedLocation());
   townSearch.showModal();
   townInput.select();
 });
@@ -740,6 +743,7 @@ townForm.addEventListener("submit",async event=>{
         button.append(region);
       }
       button.addEventListener("click",()=>{
+        if (published) selectForecastPlace(result);
         townSearch.close();
         loadLive(result);
       });
@@ -754,31 +758,41 @@ townForm.addEventListener("submit",async event=>{
   }
 });
 
-locateButton.addEventListener("click",()=>{
-  if(!navigator.geolocation){
-    locationStatus.textContent="Este navegador no ofrece ubicación. Puedes buscar un municipio.";
-    return;
+async function locateForecast(interactive = false) {
+  const attempt = ++locationAttempt;
+  if (interactive) {
+    locateButton.disabled = true;
+    locationStatus.textContent = "Buscando tu ubicación…";
   }
-  const attempt=++locationAttempt;
-  forecastRequest?.abort();
-  forecastRequest=null;
-  locateButton.disabled=true;
-  locationStatus.textContent="Buscando tu ubicación…";
-  navigator.geolocation.getCurrentPosition(async ({coords})=>{
-    if(attempt!==locationAttempt) return;
-    const lat=Number(coords.latitude.toFixed(3)), lon=Number(coords.longitude.toFixed(3));
-    try{
-      await loadLive({label:"Mi ubicación",lat,lon},true);
-    }finally{
-      if(attempt===locationAttempt) locateButton.disabled=false;
+  try {
+    const point = await deviceLocation({interactive});
+    if (attempt !== locationAttempt) return;
+    if (point) {
+      if (interactive && published) selectForecastPlace(null);
+      await loadLive({label:"Mi ubicación", ...point}, true);
+      if (attempt === locationAttempt && !live) {
+        const feedback = locationStatus.textContent;
+        await loadLive(savedLocation());
+        if (attempt === locationAttempt && live) locationStatus.textContent = feedback;
+      }
+    } else if (!interactive) {
+      await loadLive(forecastSelection() || savedLocation());
     }
-  },error=>{
-    if(attempt!==locationAttempt) return;
-    locateButton.disabled=false;
-    locationStatus.textContent=error.code===1 ? "Permiso de ubicación denegado. Puedes buscar un municipio."
-      : "No se pudo obtener tu ubicación. Puedes volver a intentarlo o buscar un municipio.";
-  },{timeout:10000,maximumAge:60000});
-});
+  } catch (error) {
+    if (attempt !== locationAttempt) return;
+    if (!interactive) {
+      await loadLive(forecastSelection() || savedLocation());
+    } else {
+      locationStatus.textContent = error.code === 1
+        ? "Permiso de ubicación denegado. Puedes buscar un municipio."
+        : "No se pudo obtener tu ubicación. Puedes volver a intentarlo o buscar un municipio.";
+    }
+  } finally {
+    if (attempt === locationAttempt) locateButton.disabled = false;
+  }
+}
+locateButton.addEventListener("click", () => locateForecast(true));
+bindAutomaticLocation(byId("auto-location"));
 
 async function compare() {
   const controller=new AbortController();
@@ -919,4 +933,5 @@ byId("go-analysis").addEventListener("click",()=>{
   if (!compact) byId("analisis").focus({preventScroll:true});
 });
 useExample();
-loadLive(savedLocation());
+if (published) locateForecast();
+else loadLive(savedLocation());

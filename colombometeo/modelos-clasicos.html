@@ -1338,7 +1338,11 @@ function renderMoonDays(){
   if(version===requestVersion)render();
  }
  const townForm=document.getElementById('town-form'),townInput=document.getElementById('town-query'),townResults=document.getElementById('town-results'),townFeedback=document.getElementById('town-feedback');
- function chooseTown(place){gpsAttempt++;currentPlace={name:place.name,latitude:place.latitude,longitude:place.longitude};syncV12();townInput.value=place.name;townFeedback.textContent='Localidad seleccionada: '+place.name+(place.admin2?' ('+place.admin2+')':'');document.getElementById('hourly-town').textContent=place.name;townResults.replaceChildren();requestVersion++;Object.keys(errors).forEach(k=>delete errors[k]);
+ function chooseTown(place, manual=true){
+ if(manual) sharedLocation.then(({selectForecastPlace})=>{
+  selectForecastPlace({label:place.name,lat:place.latitude,lon:place.longitude});
+ }).catch(()=>{});
+ gpsAttempt++;currentPlace={name:place.name,latitude:place.latitude,longitude:place.longitude};syncV12();townInput.value=place.name;townFeedback.textContent='Localidad seleccionada: '+place.name+(place.admin2?' ('+place.admin2+')':'');document.getElementById('hourly-town').textContent=place.name;townResults.replaceChildren();requestVersion++;Object.keys(errors).forEach(k=>delete errors[k]);
  // Keep the last successful forecast visible until a new location returns usable data.
  // The banner explicitly marks the data as belonging to the previous location.
  const notice=document.getElementById('cb-forecast-refresh');
@@ -1352,43 +1356,42 @@ function renderMoonDays(){
   const hourly=document.getElementById('hourly-town');if(hourly)hourly.textContent=name;
   for(const id of ['v40-place','v44-town-label']){const el=document.getElementById(id);if(el)el.textContent=name;}
  }
- document.getElementById('town-locate')?.addEventListener('click',()=>{
+ const sharedLocation = import('../ubicacion-compartida.js?v=1');
+ async function locateTown(interactive = false){
   const attempt=++gpsAttempt;
-  if(!navigator.geolocation){townFeedback.textContent='Este navegador no permite utilizar el GPS.';return;}
-  townFeedback.textContent='Solicitando permiso de ubicación…';
-  navigator.geolocation.getCurrentPosition(async pos=>{
-   if(attempt!==gpsAttempt)return;
-   const latitude=pos.coords.latitude,longitude=pos.coords.longitude;
+  if(interactive) townFeedback.textContent='Buscando tu ubicación…';
+  try{
+   const {deviceLocation, forecastSelection, selectForecastPlace}=await sharedLocation;
+   const selection=interactive?null:forecastSelection();
+   const point=selection||await deviceLocation({interactive});
+   if(attempt!==gpsAttempt||!point)return;
+   const {lat:latitude,lon:longitude}=point;
+   if(selection){
+    chooseTown({name:selection.label,latitude,longitude}, false);
+    return;
+   }
+   if(interactive) selectForecastPlace(null);
    townFeedback.textContent='Coordenadas recibidas. Identificando municipio…';
-   // V7.11: resolve the municipality BEFORE chooseTown; chooseTown invalidates gpsAttempt.
-   // A fallback forecast still uses the exact GPS coordinates if reverse geocoding fails.
    let name=window.CBGPSMunicipioCache?.get(latitude,longitude)||null;
-   let origin=name?'caché compartida':'servicio de municipios';
-   if(!name){
-    try{
-     if(typeof window.CBReverseMunicipio==='function'){
-      name=await Promise.race([window.CBReverseMunicipio(latitude,longitude),new Promise(resolve=>setTimeout(()=>resolve(null),16500))]);
-     }else{origin='módulo de municipios no cargado';}
-    }catch(_e){name=null;origin='consulta no disponible';}
+   if(!name && typeof window.CBReverseMunicipio==='function'){
+    name=await window.CBReverseMunicipio(latitude,longitude);
    }
-   if(attempt!==gpsAttempt)return; // A different town was selected while resolving GPS.
-   const finalName=(typeof name==='string'&&name.trim())?name.trim():'Ubicación GPS';
-   chooseTown({name:finalName,latitude,longitude});
-   // chooseTown has now invalidated the previous GPS token intentionally.
-   setLocationLabel(finalName);
-   if(name){
-    window.CBGPSMunicipioCache?.save(finalName,latitude,longitude);
-    townFeedback.textContent='Municipio identificado por GPS: '+finalName+' ('+origin+').';
-    try{sessionStorage.setItem('cb_last_gps_municipio',JSON.stringify({name:finalName,latitude,longitude,at:Date.now()}));}catch(_e){}
-   }else{
-    townFeedback.textContent='GPS correcto y previsión por coordenadas. No se pudo identificar el municipio ('+origin+').';
-   }
-  },err=>{
    if(attempt!==gpsAttempt)return;
-   townFeedback.textContent='No se pudo obtener la ubicación ('+err.message+'). Comprueba los permisos o prueba desde HTTPS.';
-  },{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
- });
- document.getElementById('locate-me')?.addEventListener('click',()=>{const hint=document.getElementById('zoom-hint');if(!navigator.geolocation){hint.textContent='Geolocalización no disponible en este navegador';return;}hint.textContent='Solicitando permiso de ubicación…';navigator.geolocation.getCurrentPosition(pos=>{const lat=pos.coords.latitude,lon=pos.coords.longitude;window.colomboMap?.flyTo([lat,lon],12,{duration:1.2});hint.textContent='Mi ubicación · aproximada';},err=>{hint.textContent='Ubicación no disponible ('+err.message+'). Si abres el archivo local, prueba desde HTTPS.';},{enableHighAccuracy:false,timeout:12000});});
+   const finalName=name||'Ubicación GPS';
+   chooseTown({name:finalName,latitude,longitude}, false);
+   setLocationLabel(finalName);
+   if(name) window.CBGPSMunicipioCache?.save(finalName,latitude,longitude);
+   townFeedback.textContent=name?'Municipio identificado por GPS: '+name+'.':
+    'Previsión por coordenadas. Municipio sin identificar.';
+  }catch{
+   if(interactive && attempt===gpsAttempt){
+    townFeedback.textContent='No se pudo obtener la ubicación. Comprueba los permisos o busca un municipio.';
+   }
+  }
+ }
+ document.getElementById('town-locate')?.addEventListener('click',()=>locateTown(true));
+ document.getElementById('locate-me')?.addEventListener('click',()=>locateTown(true));
+ locateTown();
  render();Object.keys(models).forEach(id=>load(id,requestVersion));
 })();
 </script>

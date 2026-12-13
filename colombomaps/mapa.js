@@ -1,5 +1,6 @@
 
 import {createLocalCartography} from "./cartography.js?v=09.3";
+import {bindAutomaticLocation, deviceLocation, forecastSelection, selectForecastPlace} from "../ubicacion-compartida.js?v=1";
 const get = id => document.getElementById(id);
 const originView = new URLSearchParams(location.search).get('origen');
 const returnLink = get('map-return');
@@ -1121,8 +1122,6 @@ async function nameLocation(point){
     name=await findMunicipality(point.lon,point.lat);
   }catch{
     // The GPS point and its forecast remain usable if the IGN service is unavailable.
-  }finally{
-    locateButton.disabled=false;
   }
   if(state.point!==point) return;
   if(name){
@@ -1134,39 +1133,51 @@ async function nameLocation(point){
   }else showLocationStatus('Ubicación seleccionada. Municipio sin identificar.',false,true);
   drawLabels();
 }
-locateButton.addEventListener('click',()=>{
-  if(!navigator.geolocation){
-    showLocationStatus('Este navegador no puede acceder a la ubicación.',true);
-    return;
-  }
-  const previousPoint=state.point;
-  locateButton.disabled=true;
-  showLocationStatus('Buscando tu ubicación…');
-  navigator.geolocation.getCurrentPosition(({coords})=>{
-    if(state.point!==previousPoint){
-      locateButton.disabled=false;
-      return;
-    }
-    const {longitude:lon,latitude:lat}=coords;
-    const point={name:'Mi ubicación',lon,lat};
-    state.point=point;
-    state.view={lon,lat};
-    state.initialView=false;
-    state.scale=Math.max(minimumScale(),Math.min(maxDetailScale,Math.min(state.width/(.21*xFactor),state.height/.17)));
-    constrainView();
-    state.timeZone=lon>=-18.5&&lon<=-13&&lat>=27.3&&lat<=29.6?'Atlantic/Canary':'Europe/Madrid';
+function centerLocation({lat,lon,label}) {
+  const point={name:label || 'Mi ubicación',lon,lat};
+  state.point=point;
+  state.view={lon,lat};
+  state.initialView=false;
+  state.scale=Math.max(minimumScale(),Math.min(maxDetailScale,Math.min(state.width/(.21*xFactor),state.height/.17)));
+  constrainView();
+  state.timeZone=lon>=-18.5&&lon<=-13&&lat>=27.3&&lat<=29.6?'Atlantic/Canary':'Europe/Madrid';
+  makeDays();updateTime();updateLayer();updateReadings();redraw();hourlyPointChanged();
+  if (!label) {
     showLocationStatus('Identificando el municipio…');
-    makeDays();updateTime();updateLayer();updateReadings();redraw();hourlyPointChanged();
-    nameLocation(point);
-  },error=>{
-    locateButton.disabled=false;
-    if(state.point!==previousPoint) return;
+    return nameLocation(point);
+  }
+}
+
+let locationAttempt=0;
+async function locateMap(interactive = false) {
+  const attempt=++locationAttempt;
+  const previousPoint=state.point;
+  const previousView=state.view;
+  if (interactive) {
+    locateButton.disabled=true;
+    showLocationStatus('Buscando tu ubicación…');
+  }
+  try {
+    const selected = interactive ? null : forecastSelection();
+    const point = selected || await deviceLocation({interactive});
+    if (attempt!==locationAttempt || state.point!==previousPoint ||
+        (!interactive && (!state.initialView || state.view!==previousView))) return;
+    if (!point) return;
+    if (interactive) selectForecastPlace(null);
+    await centerLocation(point);
+  } catch (error) {
+    if (!interactive || attempt!==locationAttempt || state.point!==previousPoint) return;
     const message=error.code===1?'Activa el permiso de ubicación para este sitio y vuelve a pulsar.':
       error.code===3?'La ubicación está tardando. Vuelve a intentarlo.':'No se ha podido obtener tu ubicación. Puedes seleccionar un punto en el mapa.';
     showLocationStatus(message,true);
     drawLabels();
-  },{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
-});
+  } finally {
+    if (interactive && attempt===locationAttempt) locateButton.disabled=false;
+  }
+}
+locateButton.addEventListener('click', () => locateMap(true));
+bindAutomaticLocation(get('auto-location'));
+
 get('time').min=firstMapHour;get('time').max=hours.length-1;get('time').step=1;
 get('time').addEventListener('input',event=>setHour(Number(event.target.value)));
 get('previous').addEventListener('click',()=>setHour(requestedHour-1));
@@ -1468,3 +1479,4 @@ mobilePoint.addEventListener('change',updateMobileLayout);
 updateMobileLayout();
 makeDays();setCanvasSizes();updateReadings();updateFrame();
 new ResizeObserver(setCanvasSizes).observe(map);
+locateMap();
