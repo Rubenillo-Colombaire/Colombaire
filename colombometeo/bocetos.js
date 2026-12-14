@@ -1,3 +1,4 @@
+import { bindPhotoWarnings } from "./avisos-aemet.js?v=1";
 import { drawMoon, loadTexture, localInstant, lunarNight, lunarPhase } from "./moon.js?v=7";
 import { paintLightning, paintRain } from "./effects.js?v=8";
 import { renderTechnicalTable, renderTechnicalBlocks, renderScaleLegend } from "./tecnico.js?v=12";
@@ -65,6 +66,7 @@ atlas.src = "sollana.webp";
 const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const locateButton = byId("locate");
 const locationStatus = byId("location-status");
+const updateWarnings = bindPhotoWarnings(byId("photo-warning"));
 const townSearch = byId("town-search");
 const townForm = byId("town-search-form");
 const townInput = byId("town-query");
@@ -707,6 +709,7 @@ async function loadLive(target = place, nameFromGPS = false) {
     hourIndex=hour;
     locationStatus.textContent = nameFromGPS && !municipality ? "Previsión actualizada para tus coordenadas. El nombre del municipio no está disponible." : "";
     render(true);
+    if (published) updateWarnings(place);
   }catch{
     if(forecastRequest===controller){
       locationStatus.textContent = nameFromGPS ? "No se pudo actualizar la previsión de tu ubicación. Prueba de nuevo o busca un municipio."
@@ -922,7 +925,7 @@ if (compact) {
   if (colombaireHeader) colombaireHeader.hidden = embedded;
   document.querySelector(".meteo-header").hidden = true;
   document.querySelectorAll(".meteo-only").forEach(element => { element.hidden = true; });
-  document.querySelector(".photo-map-compact").hidden = false;
+  document.querySelector(".photo-map-compact").href = "../colombomaps/?origen=portada-meteo";
   byId("go-analysis").href = published ? "index.html#analisis" : "bocetos.html#analisis";
 }
 if (embedded) {

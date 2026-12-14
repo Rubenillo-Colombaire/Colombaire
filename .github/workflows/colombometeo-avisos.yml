@@ -1,0 +1,44 @@
+name: Actualizar avisos oficiales AEMET
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/colombometeo-avisos.yml'
+      - 'colombometeo/scripts/actualizar-avisos.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: colombometeo-avisos
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer avisos del visor de AEMET
+        run: python3 colombometeo/scripts/actualizar-avisos.py "$RUNNER_TEMP/avisos.json"
+      - name: Publicar la consulta en la rama de datos
+        shell: bash
+        run: |
+          set -euo pipefail
+          rama=refs/heads/colombometeo-avisos
+          anterior=$(git ls-remote --refs origin "$rama" | cut -f1)
+          padres=()
+          if [ -n "$anterior" ]; then
+            git fetch --depth=1 origin "$rama"
+            padres=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          blob=$(git hash-object -w "$RUNNER_TEMP/avisos.json")
+          arbol=$(printf '100644 blob %s\tavisos.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$arbol" "${padres[@]}" -m 'Actualizar avisos de AEMET')
+          git push origin "$commit:$rama"

@@ -12,8 +12,8 @@
   <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="paneles.css">
-  <link rel="stylesheet" href="bocetos.css?v=24">
-  <script type="module" src="bocetos.js?v=25"></script>
+  <link rel="stylesheet" href="bocetos.css?v=25">
+  <script type="module" src="bocetos.js?v=26"></script>
 </head>
 <body data-product="colombometeo" data-deployment="public">
   <main class="workbench">
@@ -49,24 +49,22 @@
         <div class="weather-shade" aria-hidden="true"></div>
         <canvas class="bench-effects" aria-hidden="true"></canvas>
         <div class="bench-photo-content">
-          <a class="photo-map-compact" href="../colombomaps/?origen=portada-meteo" aria-label="Abrir ColomboMaps" title="ColomboMaps" target="_top" hidden>
-            <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path class="tool-map" d="m8 19 15-7 17 6 16-7v35l-16 7-17-6-15 7V19Zm15-7v35m17-29v35"/>
-              <path class="tool-flow" d="M12 28c12-6 15 4 26-1m-3-3 5 2-3 4M13 39c11-6 14 4 25 0"/>
-            </svg>
-          </a>
           <div class="photo-locations" role="group" aria-label="Acciones de la previsión">
-            <button type="button" id="locate">
+            <button type="button" id="locate" aria-label="Mi ubicación">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-              Mi ubicación
+              <span class="photo-action-label" aria-hidden="true">Mi ubicación</span>
             </button>
-            <button type="button" id="open-town-search" aria-haspopup="dialog">
+            <button type="button" id="open-town-search" aria-haspopup="dialog" aria-label="Buscar municipio">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-              Buscar municipio
+              <span class="photo-action-label" aria-hidden="true">Buscar municipio</span>
             </button>
-            <a id="go-analysis" class="photo-analysis" href="#analisis">
+            <a id="go-analysis" class="photo-analysis" href="#analisis" aria-label="Análisis técnico">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M7 15l4-4 3 2 5-6"/></svg>
-              <span>Análisis técnico</span>
+              <span class="photo-action-label" aria-hidden="true">Análisis técnico</span>
+            </a>
+            <a class="photo-map-compact" href="../colombomaps/?origen=meteo" aria-label="Abrir ColomboMaps" target="_top">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>
+              <span class="photo-action-label" aria-hidden="true">ColomboMaps</span>
             </a>
           </div>
           <div class="photo-top">
@@ -81,6 +79,14 @@
               <strong id="bench-temp">13°</strong>
             </div>
           </div>
+          <details id="photo-warning" class="photo-warning" hidden>
+            <summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10.3 4.5-8 14A1.6 1.6 0 0 0 3.7 21h16.6a1.6 1.6 0 0 0 1.4-2.5l-8-14a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01"/></svg>
+              <span><small>AEMET</small><strong class="warning-title"></strong><span class="warning-period"></span></span>
+              <svg class="warning-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </summary>
+            <div class="warning-content"></div>
+          </details>
           <dl id="photo-metrics" class="photo-metrics"></dl>
         </div>
       </section>
