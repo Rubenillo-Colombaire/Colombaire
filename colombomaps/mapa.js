@@ -10,7 +10,28 @@ if (originView === 'meteo') {
 } else if (originView === 'portada-meteo') {
   returnLink.href = '../index.html#panel-meteo';
 }
-const forecast = JSON.parse(get('forecast-data').textContent);
+const manifestUrl = new URL('https://raw.githubusercontent.com/Rubenillo-Colombaire/Colombaire/colombomaps-datos/manifest.json');
+
+async function currentForecast() {
+  try {
+    const response = await fetch(manifestUrl, {cache:'no-cache', signal:AbortSignal.timeout(6500)});
+    if (!response.ok) return null;
+    const data = await response.json();
+    const dates = data.hours?.map(Date.parse) ?? [];
+    if (!/^\d{10}$/.test(data.assetPath) || !Number.isFinite(Date.parse(data.cycle)) ||
+        data.grids?.length !== 5 || dates.length < 2 || data.leadHours?.length !== dates.length ||
+        data.gustHours?.length !== dates.length || !Array.isArray(data.probabilities) ||
+        dates.some((date, i) => !Number.isFinite(date) || (i > 0 && date <= dates[i - 1])) ||
+        dates.at(-1) < Date.now()) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+const liveForecast = await currentForecast();
+const forecast = liveForecast || JSON.parse(get('forecast-data').textContent);
+const liveAssets = liveForecast ? new URL(liveForecast.assetPath + '/', manifestUrl) : null;
 const geometry = JSON.parse(get('geometry-data').textContent);
 const hours = forecast.hours.map(hour => new Date(hour));
 const loadedAt=Date.now();
@@ -61,7 +82,8 @@ async function decompressAsset(name) {
   if(typeof DecompressionStream!=='function') throw new Error('Abre la previsión en un navegador reciente.');
   const weatherAsset=/^(ifs|ens|aspecto|lluvia|probabilidad)-/.test(name);
   const version=weatherAsset?'?pasada='+encodeURIComponent(forecast.cycle)+'&v=2':'';
-  const response=await fetch('./datos/'+name+'.gz'+version);
+  const url = weatherAsset && liveAssets ? new URL(name+'.gz',liveAssets) : './datos/'+name+'.gz'+version;
+  const response=await fetch(url);
   if(!response.ok||!response.body) throw new Error('No se pudo descargar '+name+'.');
   const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).arrayBuffer();

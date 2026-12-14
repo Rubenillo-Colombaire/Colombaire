@@ -1,0 +1,65 @@
+name: Actualizar mapas ECMWF
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 9,21 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/colombomaps-datos.yml'
+      - 'colombomaps/scripts/actualizar.py'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: colombomaps-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'eccodes>=2.50,<3' 'numpy>=1.26,<3'
+      - name: Generar la pasada completa
+        run: python colombomaps/scripts/actualizar.py "$RUNNER_TEMP/mapas"
+      - name: Publicar datos y conservar la pasada inmediatamente anterior
+        shell: bash
+        run: |
+          set -euo pipefail
+          salida="$RUNNER_TEMP/mapas"
+          rama=refs/heads/colombomaps-datos
+          anterior=$(git ls-remote --refs origin "$rama" | cut -f1)
+          if [ -n "$anterior" ]; then
+            git fetch --depth=1 origin "$rama"
+            anterior=$(git rev-parse FETCH_HEAD)
+            anterior_ciclo=$(git show "$anterior:manifest.json" | python -c 'import json,sys; print(json.load(sys.stdin)["assetPath"])')
+            nuevo_ciclo=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["assetPath"])' "$salida/manifest.json")
+            if [[ ! "$anterior_ciclo" =~ ^[0-9]{10}$ ]]; then
+              echo 'La rama de datos tiene un manifiesto inesperado'
+              exit 1
+            fi
+            if [[ "$anterior_ciclo" == "$nuevo_ciclo" ]]; then
+              echo "Ya está publicada la pasada $nuevo_ciclo"
+              exit 0
+            fi
+            if [[ "$anterior_ciclo" > "$nuevo_ciclo" ]]; then
+              echo "La pasada publicada es más reciente"
+              exit 0
+            fi
+            git archive "$anterior" "$anterior_ciclo" | tar -x -C "$salida"
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/colombomaps.index"
+          git -C "$salida" --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$salida" add --all -- .
+          arbol=$(git write-tree)
+          # Rama exclusiva de datos generados: evita acumular nuevas mallas en el repositorio de la app.
+          commit=$(git commit-tree "$arbol" -m 'Publicar pasada ECMWF de ColomboMaps')
+          git push --force-with-lease="$rama:$anterior" origin "$commit:$rama"

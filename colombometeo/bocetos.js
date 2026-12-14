@@ -484,6 +484,25 @@ function pickDay(index, focus = false) {
   if (focus) retainFocus(list,index);
 }
 
+// Para el cielo semanal cuentan las horas de luz. Conservamos los
+// fenómenos significativos del resumen de 24 h (lluvia, niebla, nieve o tormenta).
+function weeklySkyCode(day, hourly) {
+  if (day.code > 3) return day.code;
+  let clear = 0, mixed = 0, overcast = 0;
+  for (const row of hourly) {
+    if (!row.stamp.startsWith(day.stamp + "T")) continue;
+    const daylight = row.daylight ?? (row.stamp >= day.sunrise && row.stamp < day.sunset);
+    if (!daylight) continue;
+    if (row.code === 0) clear++;
+    else if (row.code === 1 || row.code === 2) mixed++;
+    else if (row.code === 3) overcast++;
+  }
+  if (clear + mixed + overcast === 0) return day.code;
+  if (overcast > clear + mixed) return 3;
+  if (clear > mixed + overcast) return 0;
+  return 2;
+}
+
 function fillWeek() {
   const list = byId("bench-days");
   const before = list.scrollLeft;
@@ -498,7 +517,7 @@ function fillWeek() {
       ["pop",reading(day.pop," %","pop",rounded)],
       ["precip",reading(day.precip," mm","precip")],
     ];
-    list.append(tile(dateLabel(day.stamp,shortDate),codeIcon(day.code,true,day.precip),i===dayIndex,lines,() => pickDay(i,true)));
+    list.append(tile(dateLabel(day.stamp,shortDate),codeIcon(weeklySkyCode(day,dataset.hourly),true,day.precip),i===dayIndex,lines,() => pickDay(i,true)));
   });
   list.scrollLeft = before;
 }
