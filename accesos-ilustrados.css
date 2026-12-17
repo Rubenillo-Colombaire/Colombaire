@@ -1,3 +1,24 @@
+#inicio .hero-grid.hero-grid-terra {
+  --altura-tarjeta-ancha: 125px;
+}
+#inicio .hero-grid.hero-grid-terra > .module.cb-module-wide {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+}
+#inicio .hero-grid.hero-grid-terra > .module:is(.cb-terra-tile, .cb-meteo-photo) {
+  height: var(--altura-tarjeta-ancha) !important;
+  min-height: var(--altura-tarjeta-ancha) !important;
+}
+#inicio .hero-grid.hero-grid-terra > a.module {
+  text-decoration: none;
+}
+@media (max-width: 600px) {
+  #inicio .hero-grid.hero-grid-terra {
+    --altura-tarjeta-ancha: 115px;
+  }
+}
+
 #inicio .hero-grid.hero-grid-terra > .module:is(.cb-map-photo, .cb-meteo-photo) {
   background: linear-gradient(90deg, var(--shade) 0%, var(--shade-mid) 55%, var(--shade-end)),
     var(--scene) center 53% / cover no-repeat, var(--base) !important;
@@ -31,13 +52,20 @@
 }
 
 #inicio .hero-grid.hero-grid-terra > .module.cb-frequency-tile {
-  grid-column: 1 / -1;
   background: linear-gradient(105deg, #123f33, #245b45) !important;
   border-color: #9c8558 !important;
   color: #fff3da !important;
 }
-#inicio .cb-frequency-tile :is(b, small) { color: inherit !important; }
-.cb-frequency-tile .cb-module-icon { color: #e6ca82; }
+#inicio .hero-grid.hero-grid-terra > .module.cb-frequency-tile :is(b, small) {
+  color: #fff3da !important;
+}
+#inicio .hero-grid.hero-grid-terra > .module.cb-frequency-tile b {
+  font-size: clamp(.65rem, 3.2vw, .875rem) !important;
+  overflow-wrap: anywhere;
+}
+#inicio .hero-grid.hero-grid-terra > .module.cb-frequency-tile .cb-module-icon {
+  color: #e6ca82 !important;
+}
 .cb-radio-icon {
   display: inline-block; position: relative; width: .65em; height: .87em;
   margin-top: .23em; border: .095em solid currentColor; border-radius: .13em; box-sizing: border-box;
