@@ -113,7 +113,7 @@
     <div class="cb-v23-account-entry"><button type="button" class="cb-banner-bell" id="cb-profile-button" aria-label="Abrir mi cuenta" title="Mi cuenta"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.5-4.3 3.2-6.5 7.5-6.5s7 2.2 7.5 6.5"/></svg></button><span>Mi cuenta</span></div>
     <button type="button" data-cb-home><span class="cb-menu-ico">⌂</span><span><strong>Inicio</strong><small>Portada y resumen</small></span></button>
     <a href="./colombometeo/index.html"><span class="cb-menu-ico">☀</span><span><strong>COLOMBOMETEO</strong><small>Previsiones y modelos</small></span></a>
-    <a href="./colomboluna/index.html"><span class="cb-menu-ico">☾</span><span><strong>COLOMBOLUNA</strong><small>Observatorio lunar</small></span></a>
+    <a href="./colombofrecuencia/index.html"><span class="cb-menu-ico"><span class="cb-radio-icon" aria-hidden="true"></span></span><span><strong>COLOMBOFRECUENCIA</strong><small>Walkie-talkie por municipio</small></span></a>
     <a href="./colombopicas/index.html"><span class="cb-menu-ico">▦</span><span><strong>COLOMBOPICAS</strong><small>Seguimiento deportivo</small></span></a>
     <a href="./colomboterra/index.html"><span class="cb-menu-ico">◇</span><span><strong>COLOMBOTERRA</strong><small>Mapas, GPS y registro visual</small></span></a>
     <a href="./colombomaps/"><span class="cb-menu-ico">◇</span><span><strong>COLOMBOMAPS</strong><small>Mapas meteorológicos</small></span></a>
@@ -167,7 +167,10 @@
           <span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg></span>
           <b>COLOMBOTERRA</b><small>Mapas, GPS y registro visual</small>
         </a>
-        <a class="cb-luna-feature cb-luna-tile cb-luna-albufera" href="./colomboluna/index.html"><span class="cb-luna-disc"><img src="./colombometeo/iconos/pictogramas/luna.webp" alt=""></span><span class="cb-luna-copy"><small>OBSERVATORIO LUNAR</small><strong>ColomboLuna</strong><span>Explora nuestra Luna</span><small>Calendario · Fases · Efemérides</small></span><span class="cb-luna-chevron" aria-hidden="true">›</span></a>
+        <a class="module cb-frequency-tile" href="./colombofrecuencia/index.html">
+          <span class="cb-module-icon"><span class="cb-radio-icon" aria-hidden="true"></span></span>
+          <b>COLOMBOFRECUENCIA</b><small>Walkie-talkie por municipio</small>
+        </a>
         <a class="module cb-map-photo" href="./colombomaps/">
           <span class="cb-module-icon"><svg class="cb-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h14a3 3 0 1 0-3-3M2 12h18a2 2 0 1 1-2 2M2 16h10a3 3 0 1 1-3 3"/></svg></span>
           <b>COLOMBOMAPS</b><small>Mapas meteorológicos</small>
@@ -209,18 +212,21 @@
       </details></div>
       <button class="ask" data-go="guia"><span>🔎</span><div><b>Pregúntale a la Guía</b><small>¿Qué quieres consultar?</small></div><strong class="cb-ui-chevron cb-ui-chevron-right" aria-hidden="true"></strong></button>
 
-      <h2>HOY EN TU PALOMAR <span id="cb-home-alert-count">Sin datos conectados</span></h2>
+      <h2>HOY EN TU PALOMAR <span id="cb-home-alert-count" aria-live="polite"></span></h2>
       <div class="today" id="cb-home-today">
-        <button type="button"><span>🥚</span><b>—</b><small>Huevos próximos<br>a eclosionar</small></button>
-        <button type="button"><span>🐣</span><b>—</b><small>Pichones próximos<br>a anillar</small></button>
-        <button type="button"><span>💊</span><b>—</b><small>Tratamiento<br>pendiente</small></button>
-        <button type="button"><span>🕊️</span><b>—</b><small>Parejas<br>criando</small></button>
-        <button type="button"><span>🏆</span><b>—</b><small>Próximo<br>concurso</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">🕊️</span><b data-loft-count="pairs">0</b><small>Parejas criando</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">🥚</span><b data-loft-count="eggs">0</b><small>Huevos registrados</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">⏳</span><b data-loft-count="hatch">0</b><small>Huevos próximos a eclosionar</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">🐣</span><b data-loft-count="chicks">0</b><small>Nacimientos registrados</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">💍</span><b data-loft-count="ring">0</b><small>Pichones pendientes de anillar</small></button>
       </div>
-      <p class="cb-home-explainer">Los avisos automáticos se activarán cuando conectemos los registros correspondientes. El guion (—) no significa cero.</p>
+      <section id="cb-home-breeding-alerts" class="panel cb-home-panel" aria-label="Avisos de cría" hidden>
+        <h3 class="cb-panel-heading">Avisos de cría</h3>
+        <div class="cb-loft-lines" id="cb-home-breeding-items"></div>
+      </section>
       <section class="panel cb-home-panel cb-home-diary" aria-label="Actividad reciente del palomar">
-        <h3 class="cb-panel-heading">📖 ACTIVIDAD RECIENTE DEL PALOMAR</h3>
-        <div id="cb-home-diary-items"><p class="cb-diary-empty">Todavía no hay actividad conectada a este diario. Aquí aparecerán únicamente acontecimientos registrados de verdad.</p></div>
+        <h3 class="cb-panel-heading">Actividad reciente del palomar</h3>
+        <div class="cb-loft-lines" id="cb-home-diary-items"></div>
       </section>
       <div id="cb-meteo-info"></div>
     </section>
@@ -524,7 +530,8 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&closed)splash.remove();});
 })();
 </script>
-<script src="app.js?v=3.5"></script>
+<script src="cria-resumen.js?v=1"></script>
+<script src="app.js?v=3.6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
 (()=>{'use strict';
@@ -583,7 +590,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0j';
+   const CURRENT='1.0k';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
    const action=document.getElementById('cb-update-action');
@@ -682,19 +689,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
 <script src="weather-mobile-v2.js?v=2" defer></script>
 
 
-<script id="cb-v25-account-click">(function(){const entry=document.querySelector('.cb-v23-account-entry');const btn=document.getElementById('cb-profile-button');const dlg=document.getElementById('cb-profile-dialog');if(!entry||!btn)return;entry.setAttribute('role','group');entry.addEventListener('click',e=>{if(e.target.closest('button'))return;btn.click()});btn.addEventListener('click',()=>entry.classList.add('cb-v25-active'));dlg?.addEventListener('close',()=>entry.classList.remove('cb-v25-active'));})();</script><script>
-(() => {
-  const frame = document.getElementById("cb-v21-frame");
-  const moon = document.querySelector(".cb-luna-disc img");
-  window.addEventListener("message", event => {
-    if (event.source !== frame.contentWindow || event.origin !== location.origin ||
-        event.data?.type !== "cb-luna-preview" || typeof event.data.image !== "string" ||
-        !event.data.image.startsWith("data:image/png;base64,")) return;
-    moon.src = event.data.image;
-    moon.alt = "Fase lunar estimada";
-  });
-})();
-</script>
+<script id="cb-v25-account-click">(function(){const entry=document.querySelector('.cb-v23-account-entry');const btn=document.getElementById('cb-profile-button');const dlg=document.getElementById('cb-profile-dialog');if(!entry||!btn)return;entry.setAttribute('role','group');entry.addEventListener('click',e=>{if(e.target.closest('button'))return;btn.click()});btn.addEventListener('click',()=>entry.classList.add('cb-v25-active'));dlg?.addEventListener('close',()=>entry.classList.remove('cb-v25-active'));})();</script>
 </body>
 </html>
 <style>.cb-luna-feature{display:flex;align-items:center;gap:18px;background:linear-gradient(110deg,#07101f,#172c47);color:#fff!important;text-decoration:none!important;border:1px solid #526b88;border-radius:18px;padding:16px 20px;margin:0 0 18px;font-family:"Segoe UI Light","Segoe UI",system-ui,sans-serif;box-sizing:border-box}.cb-luna-disc{width:94px;height:94px;flex:none;display:grid;place-items:center}.cb-luna-disc img{width:100%;height:100%;object-fit:contain}.cb-luna-copy{display:flex;flex:1;flex-direction:column;gap:3px}.cb-luna-copy strong{font-size:28px;font-weight:300}.cb-luna-copy small{font-size:11px;color:#abc9e5;letter-spacing:.04em}.cb-luna-copy span{font-size:14px}.cb-luna-chevron{font-size:32px;color:#b9d9ff}.cb-luna-feature:focus-visible{outline:3px solid #b5d9ff}@media(max-width:480px){.cb-luna-feature{gap:10px;padding:12px}.cb-luna-disc{width:68px;height:68px}.cb-luna-copy strong{font-size:24px}.cb-luna-copy small{font-size:10px}} </style><script>window.addEventListener('message',e=>{const f=document.getElementById('cb-v21-frame');if(e.source!==f?.contentWindow||e.data?.type!=='cb-luna-preview'||typeof e.data.image!=='string'||!e.data.image.startsWith('data:image/png;base64,'))return;const img=document.querySelector('.cb-luna-disc img');img.src=e.data.image;img.hidden=false;});</script>

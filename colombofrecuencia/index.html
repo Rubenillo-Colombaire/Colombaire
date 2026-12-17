@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#164b3a">
+  <title>ColomboFrecuencia</title>
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="frecuencia.css">
+  <script src="frecuencia.js" defer></script>
+</head>
+<body>
+  <main>
+    <a class="back" href="../index.html">Volver a Colombaire</a>
+    <header>
+      <h1>ColomboFrecuencia</h1>
+      <p>Frecuencias de walkie-talkie por municipio</p>
+    </header>
+    <div class="search">
+      <label for="frequency-search">Buscar por municipio o frecuencia</label>
+      <input id="frequency-search" type="search" placeholder="Municipio, canal o MHz">
+    </div>
+    <section aria-labelledby="frequencies-title">
+      <div class="section-heading">
+        <h2 id="frequencies-title">Frecuencias utilizadas</h2>
+        <button id="add-frequency" type="button">Añadir frecuencia</button>
+      </div>
+      <p id="frequency-status" class="status" role="status"></p>
+      <ul id="frequency-list" class="frequency-list"></ul>
+    </section>
+  </main>
+
+  <dialog id="frequency-dialog" aria-labelledby="form-title">
+    <form id="frequency-form">
+      <h2 id="form-title">Añadir frecuencia</h2>
+      <label for="frequency-town">Municipio</label>
+      <input id="frequency-town" maxlength="100" required autofocus>
+      <label for="frequency-mhz">Frecuencia en MHz</label>
+      <input id="frequency-mhz" inputmode="decimal" maxlength="14" placeholder="446,00625" required>
+      <label for="frequency-channel">Canal <span>Opcional</span></label>
+      <input id="frequency-channel" maxlength="35">
+      <label for="frequency-note">Nota <span>Opcional</span></label>
+      <textarea id="frequency-note" maxlength="200" rows="2"></textarea>
+      <p id="frequency-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="cancel-frequency" type="button" class="secondary">Cancelar</button>
+        <button type="submit">Guardar frecuencia</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

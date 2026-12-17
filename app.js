@@ -25,8 +25,10 @@ save();
 function byId(id){return pigeons.find(p=>p.id===id)}
 function pairById(id){return pairs.find(p=>p.id===id)}
 function fmtDate(v){if(!v)return"Sin registrar";if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const[y,m,d]=v.split("-");return`${d}/${m}/${y}`}
-function addDays(v,n){const d=new Date(v+"T12:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)}
-function ageDays(v){if(!v)return null;return Math.floor((Date.now()-new Date(v+"T12:00:00"))/86400000)}
+function ageDays(value) {
+ const born = dayNumber(value);
+ return born === null ? null : dayNumber(localDateKey()) - born;
+}
 function displayPigeonName(p){const n=String(p.name||'').trim();return (!n||/^(sin|sin nombre)$/i.test(n))?(p.ring||'Sin nombre'):n;}
 function parentDisplay(p,type){const linked=byId(p[type+'Id']);if(linked){const n=displayPigeonName(linked);return n===linked.ring?n:n+' · '+(linked.ring||'Anilla no registrada');}return parentName(p,type);}
 function parentName(p,type){const id=p[type+"Id"];if(id&&byId(id))return displayPigeonName(byId(id));return p[type]||(type==="father"?"Desconocido":"Desconocida")}
@@ -34,6 +36,7 @@ function showPage(id){
  pages.forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id));
  if(id==="cria")renderBreeding();
+ if(id==="inicio")renderHomeBreeding();
  currentPage=id;
  window.scrollTo(0,0);
 }
@@ -178,18 +181,81 @@ $("#search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();r
 document.querySelectorAll(".filters button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");const t=btn.textContent;let list=pigeons;if(t==="Machos")list=pigeons.filter(p=>p.sex==="Macho");if(t==="Hembras")list=pigeons.filter(p=>p.sex==="Hembra");if(t==="Activos")list=pigeons.filter(p=>(p.status||"Activo")==="Activo");render(list)}));
 
 // CRÍA
+function renderHomeBreeding() {
+ const panel = $("#cb-home-today");
+ if (!panel) return;
+ const summary = breedingOverview(pairs, pigeons, breedingSettings);
+ const totals = {
+  pairs: summary.activePairs.length,
+  eggs: summary.eggs,
+  hatch: summary.hatching.length,
+  chicks: summary.chicks.length,
+  ring: summary.ringing.length,
+ };
+ for (const [kind, value] of Object.entries(totals)) {
+  panel.querySelector(`[data-loft-count="${kind}"]`).textContent = value;
+ }
+ const count = totals.hatch + totals.ring;
+ $("#cb-home-alert-count").textContent = count === 1 ? "1 aviso de cría" : `${count} avisos de cría`;
+
+ const pairName = pair => [byId(pair.maleId), byId(pair.femaleId)]
+  .map((bird, index) => bird ? displayPigeonName(bird) : index === 0 ? "Macho" : "Hembra").join(" × ");
+ const visitClutch = (pair, clutch) => {
+  currentPairId = pair.id;
+  openClutch(clutch.id);
+ };
+ const line = (label, detail, action) => {
+  const button = document.createElement("button");
+  const name = document.createElement("strong");
+  const extra = document.createElement("small");
+  button.type = "button";
+  name.textContent = label;
+  extra.textContent = detail;
+  button.append(name, extra);
+  button.addEventListener("click", action);
+  return button;
+ };
+
+ const warnings = $("#cb-home-breeding-alerts");
+ warnings.hidden = count === 0;
+ $("#cb-home-breeding-items").replaceChildren(
+  ...summary.hatching.map(({pair, clutch, eggNumber, date}) => line(
+   `Eclosión orientativa · Huevo ${eggNumber}`, `${fmtDate(date)} · ${pairName(pair)}`,
+   () => visitClutch(pair, clutch))),
+  ...summary.ringing.map(({bird, age, urgent}) => line(
+   urgent ? "Anillado urgente" : "Pendiente de anillar", `${displayPigeonName(bird)} · día ${age}`,
+   () => openChick(bird.id))),
+ );
+
+ const activity = $("#cb-home-diary-items");
+ activity.replaceChildren(...summary.recent.slice(0, 8).map(event => {
+  const date = fmtDate(event.date);
+  if (event.type === "pair") return line("Pareja registrada", `${date} · ${pairName(event.pair)}`,
+   () => openPair(event.pair.id));
+  if (event.type === "egg") return line(`Huevo ${event.eggNumber} registrado`, `${date} · ${pairName(event.pair)}`,
+   () => visitClutch(event.pair, event.clutch));
+  return line(event.type === "birth" ? "Nacimiento registrado" : "Anillado registrado",
+   `${date} · ${displayPigeonName(event.bird)}`, () => openChick(event.bird.id));
+ }));
+ if (!activity.childElementCount) {
+  const empty = document.createElement("p");
+  empty.className = "cb-diary-empty";
+  empty.textContent = "Todavía no hay actividad de cría registrada.";
+  activity.append(empty);
+ }
+}
+
 function renderBreeding(){
  const active=pairs.filter(p=>p.status!=="Finalizada");
  $("#pairCount").textContent=active.length;
- const clutches=pairs.flatMap(p=>p.clutches||[]);
- $("#eggCount").textContent=clutches.reduce((a,c)=>a+(c.eggData?c.eggData.filter(e=>e.date).length:(+c.eggs||0)),0);
- const chicks=pigeons.filter(p=>p.source==="breeding");
- $("#chickCount").textContent=chicks.length;
- const due=chicks.filter(p=>{const a=ageDays(p.birth);return !p.ring&&a!==null&&a>=breedingSettings.ringStartDay});
- const soon=clutches.filter(c=>{const base=c.eggData?.find(e=>e.date)?.date||c.date;if(!base)return false;const diff=Math.ceil((new Date(addDays(base,18))-new Date())/86400000);return diff>=0&&diff<=3});
+ const summary = breedingOverview(pairs, pigeons, breedingSettings);
+ $("#eggCount").textContent = summary.eggs;
+ $("#chickCount").textContent = summary.chicks.length;
+ const due = summary.ringing;
+ const soon = summary.hatching;
  let alerts="";
- if(due.length){const critical=due.filter(p=>ageDays(p.birth)>=breedingSettings.ringCriticalDay).length;alerts+=`<div class="alert urgent"><b>💍 ${due.length} pichón${due.length>1?"es":""} pendiente${due.length>1?"s":""} de anillar</b><small>${critical?`⚠️ ${critical} en día ${breedingSettings.ringCriticalDay} o superior · `:""}Aviso configurado desde día ${breedingSettings.ringStartDay}</small></div>`;}
- if(soon.length)alerts+=`<div class="alert"><b>🥚 ${soon.length} puesta${soon.length>1?"s":""} próxima${soon.length>1?"s":""} a eclosionar</b><small>Según fecha orientativa de incubación</small></div>`;
+ if(due.length){const critical=due.filter(alert=>alert.urgent).length;alerts+=`<div class="alert urgent"><b>💍 ${due.length} pichón${due.length>1?"es":""} pendiente${due.length>1?"s":""} de anillar</b><small>${critical?`⚠️ ${critical} en día ${breedingSettings.ringCriticalDay} o superior · `:""}Aviso configurado desde día ${breedingSettings.ringStartDay}</small></div>`;}
+ if(soon.length)alerts+=`<div class="alert"><b>🥚 ${soon.length} huevo${soon.length>1?"s":""} próximo${soon.length>1?"s":""} a eclosionar</b><small>Según fecha orientativa de incubación</small></div>`;
  $("#breedingAlerts").innerHTML=alerts||'<div class="alert-ok">Sin avisos pendientes de cría.</div>';
  $("#noPairs").style.display=active.length?"none":"block";
  $("#pairList").innerHTML=active.map(p=>{const m=byId(p.maleId),f=byId(p.femaleId);return`<div class="breeding-pair" data-pair="${p.id}"><div class="pair-head"><div><small>♂ MACHO</small><b>${m?.name||"No disponible"}</b><small>${m?.color||""}</small></div><strong>×</strong><div><small>♀ HEMBRA</small><b>${f?.name||"No disponible"}</b><small>${f?.color||""}</small></div></div><div class="pair-meta">${(p.clutches||[]).length} puesta(s) registrada(s) · ${p.status}</div></div>`}).join("");
@@ -199,19 +265,26 @@ function openPairForm(){
  const m=$("#pairMale"),f=$("#pairFemale");m.innerHTML='<option value="">Seleccionar macho</option>';f.innerHTML='<option value="">Seleccionar hembra</option>';
  pigeons.filter(p=>p.sex==="Macho"&&(p.status||"Activo")==="Activo").forEach(p=>m.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)));
  pigeons.filter(p=>p.sex==="Hembra"&&(p.status||"Activo")==="Activo").forEach(p=>f.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)));
- $("#pairDate").value=new Date().toISOString().slice(0,10);go("pairForm");
+ $("#pairDate").value=localDateKey();go("pairForm");
 }
 $("#addPair").onclick=openPairForm;
 $("#newPairForm").addEventListener("submit",e=>{e.preventDefault();const maleId=$("#pairMale").value,femaleId=$("#pairFemale").value;if(!maleId||!femaleId)return;pairs.unshift({id:makeId("pair"),maleId,femaleId,date:$("#pairDate").value,status:$("#pairStatus").value,clutches:[]});save();renderBreeding();go("cria")});
 function openPair(id){currentPairId=id;const p=pairById(id),m=byId(p.maleId),f=byId(p.femaleId);$("#pairTitle").textContent=`${m?.name||"Macho"} × ${f?.name||"Hembra"}`;$("#pairSubtitle").textContent=`Desde ${fmtDate(p.date)} · ${p.status}`;$("#pairParents").innerHTML=`<div><small>♂ MACHO</small><b>${m?.name||""}</b><small>${m?.ring||""} · ${m?.color||""}</small></div><strong>×</strong><div><small>♀ HEMBRA</small><b>${f?.name||""}</b><small>${f?.ring||""} · ${f?.color||""}</small></div>`;renderPairDetail();go("pairDetail")}
-function renderPairDetail(){const p=pairById(currentPairId);$("#clutchList").innerHTML=(p.clutches||[]).map((c,i)=>{const eggs=c.eggData||Array.from({length:c.eggs||0},(_,j)=>({date:j===0?c.date:"",fert:"Pendiente"}));const present=eggs.filter(e=>e.date);const base=present[0]?.date||c.date;return`<div class="clutch-card" data-clutch="${c.id}"><b>Puesta ${i+1} · ${present.length} huevo(s)</b><small>${present.map((e,j)=>`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`).join(" · ")}</small>${base?`<small>Eclosión orientativa: ${fmtDate(addDays(base,18))}</small>`:""}</div>`}).join("")||'<div class="alert-ok">Aún no hay puestas registradas.</div>';document.querySelectorAll("[data-clutch]").forEach(x=>x.onclick=()=>openClutch(x.dataset.clutch));const chicks=pigeons.filter(x=>x.sourcePairId===p.id);$("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${c.id}"><b>${c.name||"Pichón"} · ${c.ring||"Sin anilla"}</b><small>Nacido ${fmtDate(c.birth)} · ${c.sex}</small></div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';document.querySelectorAll("[data-chick]").forEach(x=>x.onclick=()=>openChick(x.dataset.chick))}
-function openClutchForm(){const p=pairById(currentPairId),m=byId(p.maleId),f=byId(p.femaleId);$("#clutchPairName").textContent=`${m?.name} × ${f?.name}`;$("#egg1Date").value=new Date().toISOString().slice(0,10);$("#egg2Date").value="";$("#egg1Fert").value="Pendiente";$("#egg2Fert").value="Pendiente";updatePrediction();go("clutchForm")}
+function renderPairDetail(){const p=pairById(currentPairId);$("#clutchList").innerHTML=(p.clutches||[]).map((c,i)=>{const eggs=clutchEggs(c);const present=eggs.filter(e=>e.date);const due=present.map(incubationDue).filter(Boolean).sort()[0];return`<div class="clutch-card" data-clutch="${c.id}"><b>Puesta ${i+1} · ${present.length} huevo(s)</b><small>${present.map((e,j)=>`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`).join(" · ")}</small>${due?`<small>Eclosión orientativa: ${fmtDate(due)}</small>`:""}</div>`}).join("")||'<div class="alert-ok">Aún no hay puestas registradas.</div>';document.querySelectorAll("[data-clutch]").forEach(x=>x.onclick=()=>openClutch(x.dataset.clutch));const chicks=pigeons.filter(x=>x.sourcePairId===p.id);$("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${c.id}"><b>${c.name||"Pichón"} · ${c.ring||"Sin anilla"}</b><small>Nacido ${fmtDate(c.birth)} · ${c.sex}</small></div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';document.querySelectorAll("[data-chick]").forEach(x=>x.onclick=()=>openChick(x.dataset.chick))}
+function openClutchForm(){const p=pairById(currentPairId),m=byId(p.maleId),f=byId(p.femaleId);$("#clutchPairName").textContent=`${m?.name} × ${f?.name}`;$("#egg1Date").value=localDateKey();$("#egg2Date").value="";$("#egg1Fert").value="Pendiente";$("#egg2Fert").value="Pendiente";updatePrediction();go("clutchForm")}
 $("#newClutchBtn").onclick=openClutchForm;$("#newClutchBtn2").onclick=openClutchForm;
-function updatePrediction(){if($("#egg1Date").value)$("#hatchPrediction").innerHTML=`Eclosión orientativa alrededor del <b>${fmtDate(addDays($("#egg1Date").value,18))}</b>.`;else $("#hatchPrediction").textContent="La app calculará la fecha orientativa de eclosión."}
-$("#egg1Date").addEventListener("change",updatePrediction);
+function updatePrediction() {
+ const dates = [1,2].map(n=>incubationDue({date:$(`#egg${n}Date`).value,fert:$(`#egg${n}Fert`).value})).filter(Boolean);
+ $("#hatchPrediction").textContent = dates.length
+  ? "Eclosión orientativa · " + dates.map(fmtDate).join(" y ")
+  : "Registra un huevo para ver su fecha orientativa de eclosión.";
+}
+for (const field of ["#egg1Date","#egg2Date","#egg1Fert","#egg2Fert"]) {
+ $(field).addEventListener("change", updatePrediction);
+}
 $("#newClutchForm").addEventListener("submit",e=>{e.preventDefault();const p=pairById(currentPairId);p.clutches=p.clutches||[];const eggData=[{date:$("#egg1Date").value,fert:$("#egg1Fert").value},{date:$("#egg2Date").value,fert:$("#egg2Fert").value}];p.clutches.push({id:makeId("cl"),date:eggData[0].date,eggData,births:0});save();openPair(currentPairId)});
-function openClutch(id){currentClutchId=id;const p=pairById(currentPairId),c=p.clutches.find(x=>x.id===id);const eggs=c.eggData||Array.from({length:c.eggs||0},(_,i)=>({date:i===0?c.date:"",fert:"Pendiente"}));const present=eggs.filter(e=>e.date);const base=present[0]?.date||c.date;$("#clutchDetailSub").textContent=`Primer huevo ${fmtDate(base)}`;$("#clutchInfo").innerHTML=`<h3>PUESTA</h3><div class="detail-grid"><div><small>Huevos registrados</small><b>${present.length}</b></div><div><small>Eclosión orientativa</small><b>${base?fmtDate(addDays(base,18)):"Sin calcular"}</b></div><div><small>Nacimientos registrados</small><b>${c.births||0}</b></div></div>`;$("#eggList").innerHTML=eggs.map((e,i)=>e.date?`<div class="egg-card"><b>🥚 Huevo ${i+1}</b><small>Fecha: ${fmtDate(e.date)}</small><small>Fecundado: <strong>${e.fert||"Pendiente"}</strong></small><div class="fert-actions"><button data-fert="${i}:Sí">Sí</button><button data-fert="${i}:No">No</button><button data-fert="${i}:Pendiente">Pendiente</button></div></div>`:"").join("")||'<div class="alert-ok">No hay huevos registrados.</div>';document.querySelectorAll("[data-fert]").forEach(b=>b.onclick=()=>{const [i,val]=b.dataset.fert.split(":");c.eggData=c.eggData||eggs;c.eggData[+i].fert=val;save();openClutch(id)});go("clutchDetail")}
-$("#registerBirthBtn").onclick=()=>{$("#birthDate").value=new Date().toISOString().slice(0,10);$("#birthSex").value="Sin determinar";$("#birthName").value="";$("#birthColor").value="";$("#birthRing").value="";go("birthForm")};
+function openClutch(id){currentClutchId=id;const p=pairById(currentPairId),c=p.clutches.find(x=>x.id===id);const eggs=clutchEggs(c);const present=eggs.filter(e=>e.date);const base=present[0]?.date||c.date;const due=present.map(incubationDue).filter(Boolean).sort()[0];$("#clutchDetailSub").textContent=`Primer huevo ${fmtDate(base)}`;$("#clutchInfo").innerHTML=`<h3>PUESTA</h3><div class="detail-grid"><div><small>Huevos registrados</small><b>${present.length}</b></div><div><small>Eclosión orientativa</small><b>${due?fmtDate(due):"Sin calcular"}</b></div><div><small>Nacimientos registrados</small><b>${c.births||0}</b></div></div>`;$("#eggList").innerHTML=eggs.map((e,i)=>e.date?`<div class="egg-card"><b>🥚 Huevo ${i+1}</b><small>Fecha: ${fmtDate(e.date)}</small><small>Fecundado: <strong>${e.fert||"Pendiente"}</strong></small><div class="fert-actions"><button data-fert="${i}:Sí">Sí</button><button data-fert="${i}:No">No</button><button data-fert="${i}:Pendiente">Pendiente</button></div></div>`:"").join("")||'<div class="alert-ok">No hay huevos registrados.</div>';document.querySelectorAll("[data-fert]").forEach(b=>b.onclick=()=>{const [i,val]=b.dataset.fert.split(":");c.eggData=c.eggData||eggs;c.eggData[+i].fert=val;save();openClutch(id)});go("clutchDetail")}
+$("#registerBirthBtn").onclick=()=>{$("#birthDate").value=localDateKey();$("#birthSex").value="Sin determinar";$("#birthName").value="";$("#birthColor").value="";$("#birthRing").value="";go("birthForm")};
 $("#newBirthForm").addEventListener("submit",e=>{e.preventDefault();const pair=pairById(currentPairId),male=byId(pair.maleId),female=byId(pair.femaleId),c=pair.clutches.find(x=>x.id===currentClutchId);const chick={id:makeId("p"),name:$("#birthName").value.trim()||"Pichón",ring:$("#birthRing").value.trim(),owner:male?.owner||female?.owner||"",color:$("#birthColor").value.trim(),sex:$("#birthSex").value,birth:$("#birthDate").value,father:male?.name||"Desconocido",mother:female?.name||"Desconocida",fatherId:pair.maleId,motherId:pair.femaleId,status:"Activo",ringDate:"",breedingStage:$("#birthRing").value.trim()?"Anillado":"Pichón en nido",source:"breeding",sourcePairId:pair.id,sourceClutchId:c.id};pigeons.unshift(chick);c.births=(c.births||0)+1;save();render();renderBreeding();openChick(chick.id)});
 $("#finishPairBtn").onclick=()=>{const p=pairById(currentPairId);if(confirm("¿Finalizar esta pareja de cría? Su historial se conservará.")){p.status="Finalizada";save();renderBreeding();go("cria")}};
 
@@ -239,7 +312,7 @@ function openChick(id){
 $("#ringChickBtn").onclick=()=>{
  const p=byId(currentChickId);if(!p)return;
  $("#ringFormSub").textContent=`${parentName(p,"father")} × ${parentName(p,"mother")} · nacido ${fmtDate(p.birth)}`;
- $("#ringNumber").value=p.ring||"";$("#ringDate").value=new Date().toISOString().slice(0,10);$("#ringName").value=p.name==="Pichón"?"":(p.name||"");$("#ringColor").value=p.color||"";$("#ringSex").value=p.sex||"Sin determinar";go("ringForm");
+ $("#ringNumber").value=p.ring||"";$("#ringDate").value=localDateKey();$("#ringName").value=p.name==="Pichón"?"":(p.name||"");$("#ringColor").value=p.color||"";$("#ringSex").value=p.sex||"Sin determinar";go("ringForm");
 };
 $("#ringFormData").addEventListener("submit",e=>{
  e.preventDefault();const p=byId(currentChickId);if(!p)return;
@@ -411,8 +484,10 @@ $("#healthSearch").addEventListener("input",renderDiseases);
 document.querySelectorAll(".health-actions button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".health-actions button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");currentDiseaseType=b.textContent;renderDiseases()});
 renderDiseases();
 
-render();renderBreeding();
-
+render();renderBreeding();renderHomeBreeding();
+document.addEventListener("visibilitychange", () => {
+ if (!document.hidden && currentPage === "inicio") renderHomeBreeding();
+});
 
 // CONCURSOS v0.9: tabla demostrativa basada en captura facilitada por el usuario.
 // No implica conexión automática ni acceso a información privada.
@@ -599,7 +674,7 @@ cbRenderContest();
   try{const v=parse(await f.text());v.savedAt=new Date().toISOString();v.source=f.name;c.versions.push(v);if(c.name==='Nuevo campeonato'){c.name=f.name.replace(/\.html?$/i,'');c.year=yearFromName(c.name);}if(!save()){c.versions.pop();return;}renderList();renderDetail();$('cb-library-detail-status').textContent='✓ Importados '+v.rows.length+' participantes. Versión histórica guardada ('+c.versions.length+').';}
   catch(err){$('cb-library-detail-status').textContent='Error al importar: '+err.message;}e.target.value='';});
  $('cb-library-delete').addEventListener('click',()=>{const c=library.find(x=>x.id===selected);if(!c||!confirm('¿Eliminar «'+c.name+'» y todas sus versiones de este dispositivo? Exporta una copia antes si quieres conservarlo.'))return;const before=library;library=library.filter(x=>x.id!==selected);if(!save()){library=before;return;}selected=null;renderList();renderDetail();});
- $('cb-backup-champ').addEventListener('click',()=>{const data=JSON.stringify({format:'colombaire-championships-v2',exportedAt:new Date().toISOString(),championships:library},null,2);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='COLOMBAIRE_concursos_copia_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});
+ $('cb-backup-champ').addEventListener('click',()=>{const data=JSON.stringify({format:'colombaire-championships-v2',exportedAt:new Date().toISOString(),championships:library},null,2);const url=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='COLOMBAIRE_concursos_copia_'+localDateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);});
  $('cb-restore-champ').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{if(f.size>10*1024*1024)throw Error('Copia demasiado grande.');const data=JSON.parse(await f.text());if(data.format!=='colombaire-championships-v2'||!Array.isArray(data.championships))throw Error('No es una copia de concursos compatible.');
   if(!confirm('¿Restaurar la copia? Los concursos que tengan el mismo identificador se sustituirán por los de la copia; los demás se conservarán.'))return;
   const old=library;const merged=new Map(library.map(c=>[c.id,c]));for(const c of data.championships){if(!c||typeof c.id!=='string'||typeof c.name!=='string'||!Array.isArray(c.versions))throw Error('La copia contiene registros incorrectos.');merged.set(c.id,c);}library=[...merged.values()];if(!save()){library=old;return;}selected=null;renderList();renderDetail();$('cb-library-status').textContent='✓ Copia restaurada.';
@@ -640,7 +715,7 @@ document.getElementById('cb-backup-export')?.addEventListener('click',()=>{
   const data={format:'colombaire-backup-v1',exportedAt:new Date().toISOString(),storage:{}};
   for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith('colombaire_'))data.storage[key]=localStorage.getItem(key);}
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download='COLOMBAIRE_copia_'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  a.href=url;a.download='COLOMBAIRE_copia_'+localDateKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }catch(err){alert('No se pudo crear la copia: '+err.message)}
 });
 

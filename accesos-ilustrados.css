@@ -30,17 +30,33 @@
   --scene: url("./imagenes/accesos/meteo-claros.webp");
 }
 
-#inicio .hero-grid.hero-grid-terra > .cb-luna-albufera {
-  border-color: #9c8558;
-  background: linear-gradient(90deg, #0b172b32, #0b172bc4 40%, #0b172b63),
-    url("./imagenes/accesos/luna-albufera.webp") center 63% / cover no-repeat, #101c30;
+#inicio .hero-grid.hero-grid-terra > .module.cb-frequency-tile {
+  grid-column: 1 / -1;
+  background: linear-gradient(105deg, #123f33, #245b45) !important;
+  border-color: #9c8558 !important;
+  color: #fff3da !important;
 }
-.cb-luna-albufera :is(strong, span, small) { color: #f6ecd4; }
-.cb-luna-albufera .cb-luna-chevron { color: #e6ca82; }
-.cb-luna-albufera .cb-luna-disc img { filter: drop-shadow(0 0 7px #cbd9ee48); }
-@media (max-width: 500px) {
-  #inicio .hero-grid.hero-grid-terra > .cb-luna-albufera {
-    background: linear-gradient(#0b172b24 5%, #0b172be0 96%),
-      url("./imagenes/accesos/luna-albufera.webp") center 63% / cover no-repeat, #101c30;
-  }
+#inicio .cb-frequency-tile :is(b, small) { color: inherit !important; }
+.cb-frequency-tile .cb-module-icon { color: #e6ca82; }
+.cb-radio-icon {
+  display: inline-block; position: relative; width: .65em; height: .87em;
+  margin-top: .23em; border: .095em solid currentColor; border-radius: .13em; box-sizing: border-box;
 }
+.cb-radio-icon::before {
+  content: ""; position: absolute; width: .085em; height: .29em; background: currentColor;
+  left: .04em; bottom: 100%; border-radius: .05em;
+}
+.cb-radio-icon::after {
+  content: ""; position: absolute; inset: .13em .10em auto; height: .075em;
+  background: currentColor; box-shadow: 0 .15em currentColor, 0 .3em currentColor;
+}
+.cb-frequency-tile .cb-radio-icon { font-size: 30px; }
+#cb-home-breeding-alerts[hidden] { display: none; }
+.cb-loft-lines { display: grid; gap: .45rem; }
+.cb-loft-lines > button {
+  display: grid; gap: .18rem; width: 100%; min-height: 44px; padding: .65rem .8rem;
+  text-align: left; font: inherit; color: #173c30; background: #f9f5ea;
+  border: 1px solid #d6c9aa; border-radius: .55rem;
+}
+.cb-loft-lines > button small { color: #426355; overflow-wrap: anywhere; }
+.cb-loft-lines > button:focus-visible { outline: 2px solid #327057; outline-offset: 2px; }
