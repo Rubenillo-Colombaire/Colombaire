@@ -4,12 +4,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
-const root=path.join(__dirname,'..');
+const root=process.env.COLOMBAIRE_TEST_ROOT||path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const version=JSON.parse(fs.readFileSync(path.join(root,'version.json'),'utf8')).version;
 const script=html.match(/<script>\s*\(\(\) => \{\s*const CURRENT='[^']+';[\s\S]*?<\/script>/)[0].replace(/^<script>|<\/script>$/g,'');
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture({remote='1.0n',page='inicio',modal=false,focused=false,hidden=false,attempt=null}={}){
+function fixture({remote='9.9z-test',page='inicio',modal=false,focused=false,hidden=false,attempt=null}={}){
  const state={remote,page,modal,focused,hidden,now:1000,reloads:[]},listeners={},windowListeners={},timers=new Map(),storage=new Map(),elements=new Map();let handle=0;
  if(attempt)storage.set('colombaire_auto_update_attempt',attempt);
  function el(id){if(!elements.has(id))elements.set(id,{hidden:true,disabled:false,textContent:'',events:{},addEventListener(k,f){this.events[k]=f}});return elements.get(id)}
@@ -34,7 +34,7 @@ test('versión actual no provoca recarga ni aviso',async()=>{
 });
 test('nueva versión se aplica automáticamente en Inicio, en el mismo origen',async()=>{
  const f=fixture();await f.check();assert.equal(f.el('cb-update-banner').hidden,false);await f.runTimer();
- assert.equal(f.state.reloads.length,1);assert.match(f.state.reloads[0],/^https:\/\/example\.test\/Colombaire\/\?actualizacion=/);assert.equal(f.storage.get('colombaire_auto_update_attempt'),'1.0n');
+ assert.equal(f.state.reloads.length,1);assert.match(f.state.reloads[0],/^https:\/\/example\.test\/Colombaire\/\?actualizacion=/);assert.equal(f.storage.get('colombaire_auto_update_attempt'),'9.9z-test');
 });
 test('no interrumpe formularios, diálogos, página secundaria ni pestaña oculta',async()=>{
  for(const opt of [{page:'palomoForm'},{modal:true},{focused:true},{hidden:true}]){
@@ -46,7 +46,7 @@ test('cuando vuelve a Inicio puede actualizar y mantiene el aviso manual',async(
  f.state.page='inicio';await f.check();await f.runTimer();assert.equal(f.state.reloads.length,1);
 });
 test('un intento por versión evita bucles si el despliegue tarda',async()=>{
- const f=fixture({attempt:'1.0n'});await f.check();await f.runTimer();assert.equal(f.state.reloads.length,0);
+ const f=fixture({attempt:'9.9z-test'});await f.check();await f.runTimer();assert.equal(f.state.reloads.length,0);
  await f.el('cb-update-action').events.click();await settle();assert.equal(f.state.reloads.length,1);
 });
 test('cerrar el aviso pospone la recarga automática',async()=>{

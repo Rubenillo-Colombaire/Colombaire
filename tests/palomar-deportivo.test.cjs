@@ -6,11 +6,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const root=path.join(__dirname,'..');
+const root=process.env.COLOMBAIRE_TEST_ROOT||path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'palomar-deportivo.js'),'utf8');
 class Element {
   constructor(){this.value='';this.innerHTML='';this.textContent='';this.hidden=false;this.open=false;this.files=[];this.handlers={};this.options=[];this.classList={toggle(){}}}
   addEventListener(type,fn){this.handlers[type]=fn}
+  setAttribute(name,value){this[name]=value}
+  querySelector(s){return this.children?.[s]}
   replaceChildren(...opts){this.options=opts;this.value=opts[0]?.value??''}
   add(opt){this.options.push(opt)}
   showModal(){this.open=true}
@@ -31,9 +33,12 @@ function setup(seed=samples,cs=contests){
   storage.set('colombaire_championship_library_v2',JSON.stringify(cs));
   let serial=0,quota=false;
   const mode={dataset:{pigeonFilter:'Todos'}};
+  const field=get('p-color'),wrap=field.closest(),panel=new Element(),toggle=new Element(),pelajeOptions=new Element();
+  panel.hidden=true;wrap.children={'.cb-pelaje-panel':panel,'.cb-pelaje-toggle':toggle,'.cb-pelaje-options':pelajeOptions};
   const document={
     getElementById:get,
     querySelector(s){return s.includes('data-pigeon-filter')?mode:get('nav-button')},
+    querySelectorAll(s){return s==='[data-cb-pelaje-input]'?[field]:[]},
     addEventListener(type,fn){listeners[type]=fn},
     createElement(tag){assert.equal(tag,'canvas');return {getContext:()=>({fillRect(){},drawImage(){}}),toDataURL:()=> 'data:image/jpeg;base64,AAAA'};}
   };
@@ -60,7 +65,7 @@ function setup(seed=samples,cs=contests){
     const button={dataset:attrs,hasAttribute:k=>({'data-cb-photo':'cbPhoto','data-cb-assign':'cbAssign','data-cb-open-pigeon':'cbOpenPigeon','data-cb-edit-comp':'cbEditComp','data-cb-history':'cbHistory'})[k] in attrs};
     listeners.click({target:{closest:()=>button},stopPropagation(){}});
   }
-  return {ctx,get,mode,add,click,stored:()=>JSON.parse(storage.get('colombaire_pigeons')),quota:v=>{quota=v},render:()=>vm.runInContext('CBDeporte.renderCompetitions()',ctx)};
+  return {ctx,get,mode,add,click,panel,toggle,pelajeOptions,storage,stored:()=>JSON.parse(storage.get('colombaire_pigeons')),external:()=>JSON.parse(storage.get('colombaire_competition_external_pigeons_v1')||'[]'),quota:v=>{quota=v},render:()=>vm.runInContext('CBDeporte.renderCompetitions()',ctx)};
 }
 test('filtro y búsqueda combinados, no buscan en foto base64',()=>{
  const t=setup();t.mode.dataset.pigeonFilter='Hembras';assert.equal(vm.runInContext('CBDeporte.filteredPigeons().length',t.ctx),1);
@@ -115,7 +120,51 @@ test('integración con HTML, almacenamiento y caché PWA',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  for(const id of ['cb-comp-active','cb-comp-history','cb-comp-pigeon-filter','cb-comp-pigeon','cb-pigeon-photo-input','cb-photo-dialog','cb-ficha-photo','palomosConcursando'])
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
- assert.ok(html.indexOf('src="palomar-deportivo.js?v=1"')<html.indexOf('src="app.js?v=3.7-deporte"'));
+ assert.ok(html.indexOf('src="palomar-deportivo.js?v=2"')<html.indexOf('src="app.js?v=3.8-palomar"'));
  assert.match(app,/CBDeporte\.init\(\)/);assert.match(app,/CBDeporte\.renderProfile\(p\)/);
- assert.match(sw,/palomar-deportivo\.js\?v=1/);assert.match(sw,/palomar-deportivo\.css\?v=1/);assert.match(sw,/app\.js\?v=3\.7-deporte/);
+ assert.match(sw,/palomar-deportivo\.js\?v=2/);assert.match(sw,/palomar-deportivo\.css\?v=2/);assert.match(sw,/app\.js\?v=3\.8-palomar/);
+});
+
+test('orden alfabético y por edad: sin fecha o fecha inválida quedan al final',()=>{
+ const t=setup([{...samples[0],name:'Zeta',birth:'2023-02-15'},{...samples[1],name:'Alfa',birth:'2026-03-10'},{...samples[2],name:'Beta',birth:'2026-02-31'}]);
+ const ids=()=>vm.runInContext('CBDeporte.filteredPigeons().map(p=>p.id).join(",")',t.ctx);
+ for(const [sort,expected] of [['az','p2,p3,p1'],['za','p1,p3,p2'],['old','p1,p2,p3'],['young','p2,p1,p3']]){
+  t.get('cb-pigeon-sort').value=sort;t.get('cb-pigeon-sort').onchange();assert.equal(ids(),expected);
+ }
+ assert.equal(t.storage.get('colombaire_pigeon_sort_v1'),'young');
+ assert.equal(t.stored().map(p=>p.id).join(','),'p1,p2,p3');
+});
+test('catálogo bilingüe de 13 pelajes y modificadores, admite alias, no pierde texto antiguo',()=>{
+ const t=setup();
+ t.get('p-color').handlers.focus();assert.equal(t.panel.hidden,false);
+ for(const name of ['Azul (Blau)','Gavino (Gavi)','Toscado (Toscat)','Magaño (Moratxo)','Florido (Gallineta / Florit / Favat)','Plumas (Plomes)','Pechina (Pechina)'])assert.ok(t.pelajeOptions.innerHTML.includes(name),name);
+ assert.equal((t.pelajeOptions.innerHTML.match(/data-cb-pelaje="/g)||[]).length,13);
+ t.get('p-color').value='favat';t.get('p-color').handlers.input();assert.match(t.pelajeOptions.innerHTML,/Florido/);
+ t.pelajeOptions.handlers.click({target:{closest:()=>({dataset:{cbPelaje:'Florido'}})}});
+ assert.equal(t.get('p-color').value,'Florido');assert.equal(t.panel.hidden,true);
+ t.pelajeOptions.handlers.click({target:{closest:()=>({dataset:{cbPelajeMod:'Plumas'}})}});
+ assert.equal(t.get('p-color').value,'Florido Plumas');
+ assert.equal(vm.runInContext('CBDeporte.colorLabel("Gabino")',t.ctx),'Gavino (Gavi)');
+ assert.equal(vm.runInContext('CBDeporte.colorLabel("Mascarado plomes")',t.ctx),'Azul Mascarado (Mascarat) · Plumas (Plomes)');
+ assert.equal(vm.runInContext('CBDeporte.colorLabel("Otro nombre histórico")',t.ctx),'Otro nombre histórico');
+ t.get('search').value='Roig';assert.equal(vm.runInContext('CBDeporte.filteredPigeons()[0].id',t.ctx),'p3');
+});
+test('palomo manual vive en registros deportivos, con anilla única, foto e historial',async()=>{
+ const data=structuredClone(contests);data[0].versions[0].rows.push([4,'Visitante','','EX1234','','',[],1500]);
+ const t=setup(samples,data);
+ t.get('cb-add-comp').onclick();t.get('cb-comp-pigeon').value='__cb_manual_pigeon__';t.get('cb-comp-pigeon').onchange();
+ assert.equal(t.get('cb-comp-manual-pigeon-wrap').hidden,false);
+ t.get('cb-comp-manual-name').value='Visitante';t.get('cb-comp-manual-ring').value='EX-1234';t.get('cb-comp-contest').value='id:c1';
+ t.get('cb-comp-form').handlers.submit({preventDefault(){}});
+ assert.equal(t.stored().length,3);assert.equal(t.external().length,1);const p=t.external()[0];
+ assert.match(t.get('cb-comp-active').innerHTML,/Visitante/);assert.match(t.get('cb-comp-active').innerHTML,/1500/);
+ t.click({cbPhoto:p.id});t.get('cb-pigeon-photo-input').files=[{size:1024,type:'image/png'}];await t.get('cb-pigeon-photo-input').handlers.change();
+ assert.ok(t.external()[0].photo.startsWith('data:image/jpeg;base64,'));
+ t.get('cb-add-comp').onclick();assert.ok(t.get('cb-comp-pigeon').options.some(o=>o.value===p.id));
+ t.get('cb-comp-pigeon').value='__cb_manual_pigeon__';t.get('cb-comp-pigeon').onchange();
+ t.get('cb-comp-manual-name').value='Duplicado';t.get('cb-comp-manual-ring').value='AB123456';t.get('cb-comp-contest').value='id:c1';
+ t.get('cb-comp-form').handlers.submit({preventDefault(){}});assert.match(t.get('cb-comp-error').textContent,/ya está registrada/);assert.equal(t.external().length,1);
+ t.click({cbEditComp:p.cbCompetitionHistory[0].id,pigeonId:p.id});t.get('cb-comp-state').value='finished';
+ t.get('cb-comp-form').handlers.submit({preventDefault(){}});
+ assert.equal(t.external()[0].cbCompetitionHistory[0].finalResult.points,1500);assert.equal(t.stored().length,3);
 });

@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="style.css?v=3.5">
-  <link rel="stylesheet" href="palomar-deportivo.css?v=1">
+  <link rel="stylesheet" href="palomar-deportivo.css?v=2">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
 <style>
@@ -231,6 +231,7 @@
       </div>
       <input id="search" class="search" placeholder="🔎 Buscar por nombre, anilla o pelaje...">
       <div class="filters"><button type="button" class="selected" data-pigeon-filter="Todos">Todos</button><button type="button" data-pigeon-filter="Machos">Machos</button><button type="button" data-pigeon-filter="Hembras">Hembras</button><button type="button" data-pigeon-filter="Activos">Activos</button><button type="button" class="cb-comp-filter" data-go="palomosConcursando">🏆 Palomos Concursando<span id="cb-comp-count"></span></button></div>
+      <label class="cb-palomar-sort">Ordenar por <select id="cb-pigeon-sort"><option value="registration">Orden de registro</option><option value="az">Nombre (A–Z)</option><option value="za">Nombre (Z–A)</option><option value="old">Edad: mayores primero</option><option value="young">Edad: jóvenes primero</option></select></label>
       <p class="cb-deporte-notice" id="cb-palomar-notice" role="status" hidden></p>
       <details id="cb-pigeons-fold" class="cb-pigeons-fold" open><summary><span>🕊 Mis palomos <small id="cb-pigeons-fold-count"></small></span><span class="cb-fold-chevron cb-ui-chevron" aria-hidden="true"></span></summary><div id="pigeonList"></div></details><div class="coloms-import-panel"><strong>📁 Importar palomos históricos (archivo privado)</strong><p>Selecciona el archivo JSON de tu tabla Coloms. Se añadirá a este dispositivo, sin subirlo a internet y sin sustituir tus palomos actuales. Las anillas repetidas se conservan como registros distintos.</p><input id="colomsFile" type="file" accept=".json,application/json"><div id="colomsStatus" role="status" aria-live="polite">Sin importaciones pendientes.</div></div><div class="cb-backup-tools"><button type="button" id="cb-backup-export">⬇ Descargar copia de seguridad</button><small>Guarda este archivo antes de actualizar o cambiar de dispositivo.</small><label class="cb-restore-button" for="cb-restore-palomar">↑ Restaurar copia completa (solo pruebas)</label><input type="file" id="cb-restore-palomar" accept=".json,application/json" hidden><small id="cb-restore-status">La restauración sustituye los datos COLOMBAIRE de este navegador. Haz una copia antes.</small></div>
     </section>
@@ -253,6 +254,11 @@
       <div class="cb-deporte-dialog-head"><h3 id="cb-comp-dialog-title">Añadir participación</h3><button type="button" id="cb-comp-close" aria-label="Cerrar">×</button></div>
       <form id="cb-comp-form" class="cb-deporte-form">
         <label>Palomo<select id="cb-comp-pigeon" required></select></label>
+        <div id="cb-comp-manual-pigeon-wrap" hidden class="cb-manual-pigeon-fields">
+          <label>Nombre del palomo<input id="cb-comp-manual-name" type="text" maxlength="100" placeholder="Nombre"></label>
+          <label>Anilla<input id="cb-comp-manual-ring" type="text" maxlength="50" placeholder="Número de anilla"></label>
+          <small>Se guarda en el historial deportivo sin crear una ficha en Mi Palomar.</small>
+        </div>
         <label>Concurso<select id="cb-comp-contest" required></select></label>
         <label id="cb-comp-manual-wrap" hidden>Nombre del concurso<input id="cb-comp-manual" maxlength="120" type="text" placeholder="Ej. Comarcal de Catarroja 2027"></label>
         <label>Próxima suelta (opcional)<input type="date" id="cb-comp-date"></label>
@@ -314,7 +320,9 @@
           <label><span>Nombre (opcional)</span><input id="p-name" placeholder="Ej. Toretto o dejar vacío"><small class="field-help">Si no tiene nombre, se mostrará su número de anilla.</small></label>
           <label><span>Anilla</span><input id="p-ring" required placeholder="Ej. ESP-2026-00124"></label>
           <label><span>Propietario</span><input id="p-owner" list="cb-owners" placeholder="Nombre del propietario"><datalist id="cb-owners"></datalist></label>
-          <label><span>Pelaje</span><input id="p-color" list="cb-colors" placeholder="Ej. Azul, Rojo, Bayo..."><datalist id="cb-colors"></datalist></label>
+          <div class="cb-color-field"><label><span>Pelaje (Castellano / Valenciano)</span><input id="p-color" data-cb-pelaje-input autocomplete="off" placeholder="Ej. Azul, Roig, Bayo..."></label>
+          <button type="button" class="cb-pelaje-toggle" aria-expanded="false">Ver catálogo de pelajes</button>
+          <div class="cb-pelaje-panel" hidden><div class="cb-pelaje-options"></div></div><datalist id="cb-colors"></datalist></div>
           <label><span>Sexo</span><select id="p-sex" required><option value="">Seleccionar</option><option>Macho</option><option>Hembra</option><option>Sin determinar</option></select></label>
           <label><span>Fecha de nacimiento</span><input id="p-birth" type="date"></label>
           <label><span>Padre</span><select id="p-father"><option value="">Desconocido / no registrado</option></select><input id="p-father-text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cb-father-suggestions" placeholder="Nombre o anilla del padre"><div class="cb-parent-suggestions" id="cb-father-suggestions" role="listbox" hidden></div><small class="field-help">Busca por nombre o anilla, o escribe el dato conocido</small></label>
@@ -404,7 +412,9 @@
           <label><span>Fecha de nacimiento</span><input id="birthDate" type="date" required></label>
           <label><span>Sexo</span><select id="birthSex"><option>Sin determinar</option><option>Macho</option><option>Hembra</option></select></label>
           <label><span>Nombre provisional</span><input id="birthName" placeholder="Opcional"></label>
-          <label><span>Pelaje</span><input id="birthColor" placeholder="Si ya puede determinarse"></label>
+          <div class="cb-color-field"><label><span>Pelaje (Castellano / Valenciano)</span><input id="birthColor" data-cb-pelaje-input autocomplete="off" placeholder="Si ya puede determinarse"></label>
+          <button type="button" class="cb-pelaje-toggle" aria-expanded="false">Ver catálogo de pelajes</button>
+          <div class="cb-pelaje-panel" hidden><div class="cb-pelaje-options"></div></div></div>
           <label><span>Anilla</span><input id="birthRing" placeholder="Puede añadirse después"></label>
         </div>
         <div class="prediction">Al guardar, quedará registrado como <b>pichón en seguimiento</b>. Al anillarlo completará su identidad en Mi Palomar.</div>
@@ -426,7 +436,9 @@
           <label><span>Número de anilla</span><input id="ringNumber" required placeholder="Ej. ESP-2026-01234"></label>
           <label><span>Fecha de anillado</span><input id="ringDate" type="date" required></label>
           <label><span>Nombre</span><input id="ringName" placeholder="Opcional"></label>
-          <label><span>Pelaje</span><input id="ringColor" placeholder="Si ya puede determinarse"></label>
+          <div class="cb-color-field"><label><span>Pelaje (Castellano / Valenciano)</span><input id="ringColor" data-cb-pelaje-input autocomplete="off" placeholder="Si ya puede determinarse"></label>
+          <button type="button" class="cb-pelaje-toggle" aria-expanded="false">Ver catálogo de pelajes</button>
+          <div class="cb-pelaje-panel" hidden><div class="cb-pelaje-options"></div></div></div>
           <label><span>Sexo</span><select id="ringSex"><option>Sin determinar</option><option>Macho</option><option>Hembra</option></select></label>
         </div>
         <div class="prediction">Padre, madre y fecha de nacimiento ya están vinculados automáticamente.</div>
@@ -553,8 +565,8 @@
 })();
 </script>
 <script src="cria-resumen.js?v=1"></script>
-<script src="palomar-deportivo.js?v=1"></script>
-<script src="app.js?v=3.7-deporte"></script>
+<script src="palomar-deportivo.js?v=2"></script>
+<script src="app.js?v=3.8-palomar"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
 (()=>{'use strict';
@@ -613,7 +625,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0m';
+   const CURRENT='1.0n';
    const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');

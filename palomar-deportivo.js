@@ -5,12 +5,65 @@ const CBDeporte = (() => {
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
   const ringKey = value => norm(value).replace(/[^A-Z0-9]/g,'');
+  const PELAJE=[
+    ['Azul','Blau'],['Azul Mascarado','Mascarat','Mascarado','Mascarada'],
+    ['Azul Gotado','Gotat','Gotado','Gotada'],['Ahumado','Fumat'],
+    ['Gavino','Gavi','Gabino','Gavina','Gabina'],['Toscado','Toscat','Toscada'],
+    ['Magaño','Moratxo','Magaña','Moracho','Moracha'],['Pinto','Pinto'],
+    ['Florido','Gallineta / Florit / Favat','Florit','Favat','Gallineta'],
+    ['Plata','Plata'],['Tenado','Tenat'],['Rojo','Roig'],['Bayo','Vaio']
+  ];
+  const MODS=[['Plumas','Plomes','Aliblanca / Curra'],['Pechina','Pechina']];
+  const pelajeLabel = item => item[0]+' ('+item[1]+')';
+  const matchesPelaje = (item,query) => item.some(v=>norm(v).includes(query));
+  const colorLabel = value => {
+    const raw=String(value||'').trim();if(!raw)return 'Sin pelaje';
+    const match=PELAJE.find(item=>item.some(x=>norm(x)===norm(raw))||norm(pelajeLabel(item))===norm(raw));
+    if(match)return pelajeLabel(match);
+    // Reconocer modificadores de ala/buche sin reescribir los datos anteriores.
+    const re=/\s+(plumas|plomes|aliblanca|curra|pechina)(?=\s|$)/ig;
+    const mods=[...raw.matchAll(re)].map(m=>m[1]);const base=raw.replace(re,'').trim();
+    if(mods.length&&base&&base!==raw)return colorLabel(base)+' · '+mods.map(m=>norm(m)==='PECHINA'?'Pechina':'Plumas (Plomes)').filter((v,i,a)=>a.indexOf(v)===i).join(' · ');
+    return raw;
+  };
+  const SORT_KEY='colombaire_pigeon_sort_v1',SORTS=['registration','az','za','old','young'];
+  const collator=new Intl.Collator('es',{sensitivity:'base',numeric:true});
+  const validBirth=p=>{
+    const v=String(p.birth||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+    const n=Date.parse(v+'T00:00:00Z');
+    return Number.isFinite(n)&&new Date(n).toISOString().slice(0,10)===v&&v<=today()?n:null;
+  };
+  let sortMode='registration';try{const remembered=localStorage.getItem(SORT_KEY);if(SORTS.includes(remembered))sortMode=remembered;}catch{}
+  function sortPigeons(list,mode=sortMode) {
+    const byName=(a,b)=>collator.compare(displayPigeonName(a),displayPigeonName(b));
+    if(mode==='az'||mode==='za')return [...list].sort((a,b)=>(mode==='az'?1:-1)*byName(a,b));
+    if(mode==='old'||mode==='young')return [...list].sort((a,b)=>{
+      const x=validBirth(a),y=validBirth(b);
+      if(x===null||y===null)return x===y?byName(a,b):x===null?1:-1;
+      return (mode==='old'?x-y:y-x)||byName(a,b);
+    });
+    return list;
+  }
+  const MANUAL_PIGEON='__cb_manual_pigeon__',EXTERNAL_KEY='colombaire_competition_external_pigeons_v1';
+  const externalPigeons=()=>{
+    try {
+      const data=JSON.parse(localStorage.getItem(EXTERNAL_KEY)||'[]');
+      return Array.isArray(data)?data.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&typeof p.ring==='string').map(p=>({...p,external:true})):[];
+    }catch{return [];}
+  };
+  const participants=()=>[...pigeons,...externalPigeons()];
+  const participantById=id=>byId(id)||externalPigeons().find(p=>p.id===id);
+  function saveExternal(p,patch) {
+    const items=externalPigeons(),next={...p,...patch,external:true};
+    const updated=items.some(x=>x.id===p.id)?items.map(x=>x.id===p.id?next:x):[...items,next];
+    localStorage.setItem(EXTERNAL_KEY,JSON.stringify(updated));return next;
+  }
   const labels = {active:'Concursando',finished:'Finalizado',qualified:'Clasificado',withdrawn:'Retirado'};
   const today = () => { const d = new Date(); return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-'); };
   const dateLabel = value => /^\d{4}-\d{2}-\d{2}/.test(String(value||'')) ? String(value).slice(0,10).split('-').reverse().join('/') : 'Sin fecha';
   const records = p => Array.isArray(p?.cbCompetitionHistory) ? p.cbCompetitionHistory.filter(r => r && typeof r.id==='string' && typeof r.name==='string' && Object.hasOwn(labels,r.status)) : [];
   const active = p => records(p).filter(r => r.status==='active');
-  const all = () => pigeons.flatMap(p => records(p).map(r => ({p,r})));
+  const all = () => participants().flatMap(p => records(p).map(r => ({p,r})));
   const photo = p => typeof p?.photo==='string' && /^data:image\/(?:jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=\s]+$/i.test(p.photo) ? p.photo : '';
   const championships = () => {
     try {
@@ -29,14 +82,15 @@ const CBDeporte = (() => {
     const key = ringKey(p.ring);
     if (!key || !Array.isArray(v?.rows)) return null;
     // Los históricos admiten anillas duplicadas: no atribuir resultados a una ficha ambigua.
-    if (pigeons.filter(x=>ringKey(x.ring)===key).length!==1) return null;
+    if (participants().filter(x=>ringKey(x.ring)===key).length!==1) return null;
     const found = v.rows.filter(row=>Array.isArray(row)&&ringKey(row[3])===key);
     if(found.length!==1) return null;
     const row = found[0];
     return {position:row[0],points:row[7],date:v.savedAt || ''};
   }
   function savePatch(id, patch) {
-    if (!byId(id)) throw Error('La ficha ya no existe.');
+    const found=participantById(id);if(!found)throw Error('La ficha ya no existe.');
+    if(found.external)return saveExternal(found,patch);
     const next = pigeons.map(p=>p.id===id?{...p,...patch}:p);
     // Guardar primero; si falla por cuota el estado anterior permanece íntegro.
     localStorage.setItem('colombaire_pigeons',JSON.stringify(next));
@@ -46,11 +100,11 @@ const CBDeporte = (() => {
   function filteredPigeons() {
     const mode = document.querySelector('#palomar .filters button.selected[data-pigeon-filter]')?.dataset.pigeonFilter || 'Todos';
     const query = norm(get('search')?.value);
-    return pigeons.filter(p=>(mode==='Todos'||(mode==='Machos'&&p.sex==='Macho')||(mode==='Hembras'&&p.sex==='Hembra')||(mode==='Activos'&&(p.status||'Activo')==='Activo')) &&
-      (!query || [p.name,p.ring,p.color,p.owner,p.sex,p.father,p.mother,p.status].some(v=>norm(v).includes(query))));
+    return sortPigeons(pigeons.filter(p=>(mode==='Todos'||(mode==='Machos'&&p.sex==='Macho')||(mode==='Hembras'&&p.sex==='Hembra')||(mode==='Activos'&&(p.status||'Activo')==='Activo')) &&
+      (!query || [p.name,p.ring,p.color,colorLabel(p.color),p.owner,p.sex,p.father,p.mother,p.status].some(v=>norm(v).includes(query)))));
   }
   function updateCount() {
-    const count = pigeons.filter(p=>active(p).length).length;
+    const count = participants().filter(p=>active(p).length).length;
     const el = get('cb-comp-count');
     if(el) el.textContent = count ? ' · '+count : '';
   }
@@ -67,12 +121,12 @@ const CBDeporte = (() => {
   };
   let targetPhoto=null, photoBusy=false, viewPhoto=null;
   function choosePhoto(id) {
-    if(!byId(id)||photoBusy)return;
+    if(!participantById(id)||photoBusy)return;
     targetPhoto=id; const input=get('cb-pigeon-photo-input');
     input.value='';input.click();
   }
   function showPhoto(id) {
-    const p=byId(id);if(!p)return;
+    const p=participantById(id);if(!p)return;
     if(!photo(p)){choosePhoto(id);return;}
     viewPhoto=id;
     get('cb-photo-title').textContent=displayPigeonName(p);
@@ -138,19 +192,20 @@ const CBDeporte = (() => {
   function card(p,r) {
     const status = labels[r.status], isActive=r.status==='active';
     const linked=championships().some(c=>c.id===r.contestId);
-    return '<article class="cb-comp-card"><div class="cb-comp-card-head">'+photoMarkup(p)+'<div class="cb-comp-identity"><button type="button" class="cb-comp-name" data-cb-open-pigeon="'+esc(p.id)+'">'+esc(displayPigeonName(p))+'</button><small>'+esc(p.ring||'Sin anilla')+' · '+esc(p.color||'Sin pelaje')+'</small><span class="cb-comp-tag '+(isActive?'':'is-complete')+'">'+esc(status)+'</span></div></div>'+
+    const identity=p.external?'<strong class="cb-comp-name">'+esc(displayPigeonName(p))+'</strong>':'<button type="button" class="cb-comp-name" data-cb-open-pigeon="'+esc(p.id)+'">'+esc(displayPigeonName(p))+'</button>';
+    return '<article class="cb-comp-card"><div class="cb-comp-card-head">'+photoMarkup(p)+'<div class="cb-comp-identity">'+identity+'<small>'+esc(p.ring||'Sin anilla')+' · '+(p.external?'Palomo añadido manualmente':esc(colorLabel(p.color)))+'</small><span class="cb-comp-tag '+(isActive?'':'is-complete')+'">'+esc(status)+'</span></div></div>'+
       '<div class="cb-comp-contest"><strong>'+esc(contestTitle(r))+'</strong><small>'+ (linked?'Vinculado a Mis concursos':r.contestId?'Concurso no disponible · nombre conservado':'Registro manual')+'</small></div>'+
       (isActive&&r.nextRelease?'<p class="cb-comp-next">Próxima suelta: <strong>'+esc(dateLabel(r.nextRelease))+'</strong></p>':'')+
       (!isActive&&r.endedAt?'<small class="cb-comp-result-note">Finalizado el '+esc(dateLabel(r.endedAt))+'</small>':'')+
       resultMarkup(p,r)+
-      '<div class="cb-comp-card-actions"><button type="button" class="secondary" data-cb-edit-comp="'+esc(r.id)+'" data-pigeon-id="'+esc(p.id)+'">'+(isActive?'Editar / finalizar':'Ver / editar historial')+'</button><button type="button" class="secondary" data-cb-open-pigeon="'+esc(p.id)+'">Ver ficha</button></div></article>';
+      '<div class="cb-comp-card-actions"><button type="button" class="secondary" data-cb-edit-comp="'+esc(r.id)+'" data-pigeon-id="'+esc(p.id)+'">'+(isActive?'Editar / finalizar':'Ver / editar historial')+'</button>'+(p.external?'':'<button type="button" class="secondary" data-cb-open-pigeon="'+esc(p.id)+'">Ver ficha</button>')+'</div></article>';
   }
   function renderCompetitions() {
     const box=get('cb-comp-active'),hist=get('cb-comp-history');if(!box||!hist)return;
     const entries=all(), picker=get('cb-comp-pigeon-filter'), selected=picker.value;
     const ids=new Set(entries.map(x=>x.p.id));
     picker.replaceChildren(new Option('Todos los palomos',''));
-    pigeons.filter(p=>ids.has(p.id)).forEach(p=>picker.add(new Option(displayPigeonName(p)+' · '+(p.ring||'Sin anilla'),p.id)));
+    sortPigeons(participants().filter(p=>ids.has(p.id)),'az').forEach(p=>picker.add(new Option(displayPigeonName(p)+' · '+(p.ring||'Sin anilla')+(p.external?' (manual)':''),p.id)));
     picker.value=ids.has(selected)?selected:'';
     const visible=picker.value?entries.filter(x=>x.p.id===picker.value):entries;
     const a=visible.filter(x=>x.r.status==='active'),h=visible.filter(x=>x.r.status!=='active').sort((x,y)=>String(y.r.endedAt||'').localeCompare(String(x.r.endedAt||'')));
@@ -166,15 +221,26 @@ const CBDeporte = (() => {
     const manual=get('cb-comp-contest').value==='manual';
     get('cb-comp-manual-wrap').hidden=!manual;get('cb-comp-manual').required=manual;
   }
+  function updateManualPigeon() {
+    const id=get('cb-comp-pigeon').value,p=participantById(id);
+    const visible=id===MANUAL_PIGEON||!!(edit&&p?.external);
+    get('cb-comp-manual-pigeon-wrap').hidden=!visible;
+    get('cb-comp-manual-name').required=visible;
+    get('cb-comp-manual-ring').required=visible;
+  }
   function startEdit(pigeonId='',recordId='') {
-    const p=byId(pigeonId),r=recordId?records(p).find(x=>x.id===recordId):null;
+    const p=participantById(pigeonId),r=recordId?records(p).find(x=>x.id===recordId):null;
     if(recordId&&!r)return;
     edit=r?{pigeonId,recordId}:null;
     get('cb-comp-dialog-title').textContent=r?'Editar participación':'Añadir participación';
     const select=get('cb-comp-pigeon');select.replaceChildren(new Option('Selecciona un palomo',''));
-    const available = r ? [p] : pigeons;
-    available.forEach(p=>select.add(new Option(displayPigeonName(p)+' · '+(p.ring||'Sin anilla'),p.id)));
+    const available = r ? [p] : sortPigeons(participants(),'az');
+    available.forEach(p=>select.add(new Option(displayPigeonName(p)+' · '+(p.ring||'Sin anilla')+(p.external?' (manual)':''),p.id)));
+    if(!r)select.add(new Option('Introducir nombre y anilla manualmente',MANUAL_PIGEON));
     select.value=pigeonId;select.disabled=!!r;
+    get('cb-comp-manual-name').value=r&&p.external?p.name:'';
+    get('cb-comp-manual-ring').value=r&&p.external?p.ring:'';
+    updateManualPigeon();
     const picker=get('cb-comp-contest');picker.disabled=!!r&&r.status!=='active';picker.replaceChildren(new Option('Selecciona un concurso',''));
     championships().forEach(c=>picker.add(new Option(c.name+(c.year?' · '+c.year:''),'id:'+c.id)));
     if(r?.contestId&&!championships().some(c=>c.id===r.contestId)) picker.add(new Option(r.name+' (no disponible)','id:'+r.contestId));
@@ -191,14 +257,23 @@ const CBDeporte = (() => {
   }
   function saveParticipation(e) {
     e.preventDefault();
-    const id=get('cb-comp-pigeon').value,p=byId(id),choice=get('cb-comp-contest').value;
-    if(!p||!choice)return;
+    let id=get('cb-comp-pigeon').value,p=participantById(id),choice=get('cb-comp-contest').value;
+    if(!choice)return;
+    const error=get('cb-comp-error'), isNewManual=id===MANUAL_PIGEON, isEditingManual=!!(edit&&p?.external);
+    if(isNewManual||isEditingManual){
+      const name=get('cb-comp-manual-name').value.trim(),ring=get('cb-comp-manual-ring').value.trim();
+      const key=ringKey(ring);if(!name||!key){error.textContent='Introduce el nombre y la anilla del palomo.';return;}
+      const known=participants().filter(x=>x.id!==p?.id&&ringKey(x.ring)===key);
+      if(known.length){error.textContent='Esa anilla ya está registrada. Selecciona el palomo existente en el desplegable.';return;}
+      if(isNewManual){id=makeId('manual-pigeon');p={id,name,ring,external:true};}
+      else p={...p,name,ring};
+    }
+    if(!p)return;
     const old=edit?records(p).find(r=>r.id===edit.recordId):null;
     const contestId=choice.startsWith('id:')?choice.slice(3):'';
     const c=championships().find(x=>x.id===contestId);
     const name=contestId?(c?c.name+(c.year?' · '+c.year:''):old?.name||''):get('cb-comp-manual').value.trim();
     const status=old?get('cb-comp-state').value:'active';
-    const error=get('cb-comp-error');
     if(!name){error.textContent='Introduce el nombre del concurso.';return;}
     const match=r=>contestId?r.contestId===contestId:!r.contestId&&norm(r.name)===norm(name);
     if(status==='active'&&active(p).some(r=>r.id!==old?.id&&match(r))){error.textContent='Este palomo ya está asignado a ese concurso.';return;}
@@ -208,7 +283,8 @@ const CBDeporte = (() => {
       next.finalResult=old?.status==='active'?resultFor(p,{...next,status:'active'}):old?.finalResult||null;
     }
     try {
-      savePatch(id,{cbCompetitionHistory:[...records(p).filter(r=>r.id!==next.id),next]});
+      const patch={cbCompetitionHistory:[...records(p).filter(r=>r.id!==next.id),next]};
+      if(p.external)saveExternal(p,patch);else savePatch(id,patch);
       get('cb-comp-dialog').close();
       const filter=get('cb-comp-pigeon-filter');if(filter.value&&filter.value!==id)filter.value='';
       refresh(id);
@@ -216,6 +292,30 @@ const CBDeporte = (() => {
     }catch{error.textContent='No hay espacio suficiente. Conserva una copia de seguridad antes de continuar.';}
   }
   function init() {
+    const order=get('cb-pigeon-sort');
+    if(order){order.value=sortMode;order.onchange=()=>{sortMode=SORTS.includes(order.value)?order.value:'registration';try{localStorage.setItem(SORT_KEY,sortMode)}catch{}render();};}
+    const fields=document.querySelectorAll('[data-cb-pelaje-input]');
+    for(const field of fields){
+      const wrap=field.closest('.cb-color-field'),panel=wrap.querySelector('.cb-pelaje-panel'),toggle=wrap.querySelector('.cb-pelaje-toggle');
+      const list=wrap.querySelector('.cb-pelaje-options');
+      const draw=(query='')=>{
+        const search=norm(query),items=PELAJE.filter(item=>!search||matchesPelaje(item,search));
+        list.innerHTML=items.map(item=>'<button type="button" data-cb-pelaje="'+esc(item[0])+'">'+esc(pelajeLabel(item))+'</button>').join('')+
+          (!items.length?'<p class="cb-pelaje-note">Sin coincidencias en el catálogo. Puedes guardar tu propio texto.</p>':'')+
+          '<div class="cb-pelaje-mod-title">Marcas complementarias</div>'+MODS.map(item=>'<button type="button" data-cb-pelaje-mod="'+esc(item[0])+'">'+esc(pelajeLabel(item))+(item[2]?' · '+esc(item[2]):'')+'</button>').join('');
+      };
+      const open=(query='')=>{panel.hidden=false;toggle.setAttribute('aria-expanded','true');draw(query);};
+      const close=()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');};
+      field.addEventListener('focus',()=>open());
+      field.addEventListener('input',()=>open(field.value));
+      toggle.addEventListener('click',()=>panel.hidden?open():close());
+      list.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b)return;
+        if(b.dataset.cbPelaje){field.value=b.dataset.cbPelaje;close();}
+        if(b.dataset.cbPelajeMod){const mod=b.dataset.cbPelajeMod;if(!norm(field.value).includes(norm(mod)))field.value=[field.value.trim(),mod].filter(Boolean).join(' ');close();}
+      });
+      field.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+    }
     const input=get('cb-pigeon-photo-input');
     input.addEventListener('change',async()=>{
       const file=input.files?.[0],id=targetPhoto;input.value='';
@@ -249,10 +349,11 @@ const CBDeporte = (() => {
     get('cb-comp-pigeon-filter').onchange=renderCompetitions;
     document.querySelector('#palomar [data-go="palomosConcursando"]').addEventListener('click',()=>{get('cb-comp-pigeon-filter').value='';});
     get('cb-comp-contest').onchange=updateManual;
+    get('cb-comp-pigeon').onchange=updateManualPigeon;
     get('cb-comp-form').addEventListener('submit',saveParticipation);
     get('cb-comp-cancel').onclick=()=>get('cb-comp-dialog').close();
     get('cb-comp-close').onclick=()=>get('cb-comp-dialog').close();
     window.addEventListener('storage',e=>{if(e.key==='colombaire_championship_library_v2')renderCompetitions();});
   }
-  return {init,photo,photoMarkup,choosePhoto,showPhoto,filteredPigeons,updateCount,renderCompetitions,renderProfile};
+  return {init,photo,photoMarkup,choosePhoto,showPhoto,filteredPigeons,updateCount,renderCompetitions,renderProfile,colorLabel,sortPigeons};
 })();
