@@ -613,57 +613,90 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0l';
+   const CURRENT='1.0m';
+   const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
    const action=document.getElementById('cb-update-action');
    const close=document.getElementById('cb-update-close');
-   let updating=false, checking=false, registration=null;
+   let updating=false, checking=false, registration=null, remoteVersion=null, autoTimer=null, dismissedVersion=null;
+   let lastActivity=Date.now();
+   for(const event of ['pointerdown','keydown','input']) document.addEventListener(event,()=>{lastActivity=Date.now();},{passive:true});
    const show=(version)=>{message.textContent='COLOMBAIRE v'+version+' disponible';banner.hidden=false;};
-   const check=async()=>{
-     if(checking||!navigator.onLine)return;
-     checking=true;
-     try {
-       if(registration) await registration.update();
-       // Se consulta un documento independiente, con URL distinta en cada comprobación.
-       const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
-       if(!r.ok)return;
-       const info=await r.json();
-       if(typeof info.version==='string'&&info.version!==CURRENT)show(info.version);
-     }catch(e){console.warn('Comprobación de versión:',e)}finally{checking=false;}
-   };
-   action.addEventListener('click',async()=>{
+   const safeToUpdate=()=>!document.hidden && navigator.onLine &&
+     document.querySelector('.page.active')?.id==='inicio' &&
+     !document.querySelector('dialog[open], .modal.show, [role="dialog"][aria-modal="true"]:not([hidden])') &&
+     !document.activeElement?.matches('input,textarea,select,[contenteditable="true"]') &&
+     Date.now()-lastActivity>=2500;
+   const apply=async(automatic=false)=>{
      if(updating)return;updating=true;
      action.disabled=true;action.textContent='Actualizando…';
      try {
-       if(registration){await registration.update();
+       if(registration){
+         try{await registration.update();}catch(e){console.warn('Actualización del service worker:',e);}
          if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
        }
-       // La navegación solicita una URL nueva, evitando reutilizar la página HTML antigua.
+       if(automatic&&!safeToUpdate()){
+         try{if(sessionStorage.getItem(AUTO_ATTEMPT)===remoteVersion)sessionStorage.removeItem(AUTO_ATTEMPT);}catch{}
+         action.disabled=false;action.textContent='Actualizar';updating=false;return;
+       }
+       // No borrar localStorage: los palomos y las fotos permanecen en el mismo origen.
        const target=new URL('./',location.href);
        target.searchParams.set('actualizacion',Date.now().toString());
        location.replace(target.href);
      }catch(e){action.disabled=false;action.textContent='Reintentar';updating=false;}
-   });
-   close.addEventListener('click',()=>banner.hidden=true);
+   };
+   const queueAutomatic=()=>{
+     if(!remoteVersion||remoteVersion===CURRENT||dismissedVersion===remoteVersion||updating||autoTimer!==null)return;
+     // Si el usuario está editando o fuera de Inicio, conservar el aviso sin recargar.
+     autoTimer=setTimeout(()=>{
+       autoTimer=null;
+       if(!remoteVersion||remoteVersion===CURRENT||dismissedVersion===remoteVersion||!safeToUpdate())return;
+       try{
+         // Una sola recarga automática por versión y sesión: evita bucles si el despliegue tarda.
+         if(sessionStorage.getItem(AUTO_ATTEMPT)===remoteVersion)return;
+         sessionStorage.setItem(AUTO_ATTEMPT,remoteVersion);
+       }catch{return;} // Si no podemos registrar el intento, el botón manual sigue disponible.
+       apply(true);
+     },3000);
+   };
+   const check=async(manual=false)=>{
+     if(checking||!navigator.onLine||updating)return;
+     checking=true;
+     try {
+       if(registration){try{await registration.update();}catch(e){console.warn('Comprobación del service worker:',e);}}
+       const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+       if(!r.ok)return;
+       const info=await r.json();
+       if(typeof info.version!=='string'||!info.version.trim())return;
+       remoteVersion=info.version;
+       if(remoteVersion===CURRENT){
+         banner.hidden=true;
+         try{if(sessionStorage.getItem(AUTO_ATTEMPT)===CURRENT)sessionStorage.removeItem(AUTO_ATTEMPT);}catch{}
+         return;
+       }
+       if(manual)dismissedVersion=null;
+       if(dismissedVersion!==remoteVersion){show(remoteVersion);queueAutomatic();}
+     }catch(e){console.warn('Comprobación de versión:',e)}finally{checking=false;}
+   };
+   action.addEventListener('click',()=>apply(false));
+   close.addEventListener('click',()=>{banner.hidden=true;dismissedVersion=remoteVersion;if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null;}});
    window.addEventListener('load',async()=>{
      if('serviceWorker' in navigator){
        try{registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-         navigator.serviceWorker.addEventListener('controllerchange',()=>{
-           // No recargar mientras el usuario esté rellenando formularios.
-           check();
-         });
+         navigator.serviceWorker.addEventListener('controllerchange',()=>check());
        }catch(e){console.warn('Service worker:',e)}
      }
      check();
    });
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
-   window.addEventListener('online',check);
-   // Comprobación manual sin salir de la app.
+   window.addEventListener('online',()=>check());
+   // Comprobar periódicamente mientras la app esté visible; actuar solo en Inicio sin edición.
+   setInterval(()=>{if(!document.hidden)check();},60000);
    const updateBtn=document.getElementById('cb-check-updates');
    if(updateBtn)updateBtn.addEventListener('click',async()=>{
      updateBtn.disabled=true;updateBtn.textContent='Buscando…';
-     await check();
+     await check(true);
      if(banner.hidden){updateBtn.textContent='Ya tienes la última versión';}
      else{updateBtn.textContent='Actualización encontrada';}
      setTimeout(()=>{updateBtn.disabled=false;updateBtn.textContent='Buscar actualizaciones';},3000);
