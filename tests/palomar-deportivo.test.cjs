@@ -9,7 +9,7 @@ const path=require('node:path');
 const root=process.env.COLOMBAIRE_TEST_ROOT||path.join(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'palomar-deportivo.js'),'utf8');
 class Element {
-  constructor(){this.value='';this.innerHTML='';this.textContent='';this.hidden=false;this.open=false;this.files=[];this.handlers={};this.options=[];this.classList={toggle(){}}}
+  constructor(){this.value='';this.innerHTML='';this.textContent='';this.hidden=false;this.open=false;this.files=[];this.handlers={};this.options=[];this.dataset={};this.classList={toggle(){}}}
   addEventListener(type,fn){this.handlers[type]=fn}
   setAttribute(name,value){this[name]=value}
   querySelector(s){return this.children?.[s]}
@@ -62,7 +62,7 @@ function setup(seed=samples,cs=contests){
     get('cb-comp-form').handlers.submit({preventDefault(){}});
   }
   function click(attrs){
-    const button={dataset:attrs,hasAttribute:k=>({'data-cb-photo':'cbPhoto','data-cb-assign':'cbAssign','data-cb-open-pigeon':'cbOpenPigeon','data-cb-edit-comp':'cbEditComp','data-cb-history':'cbHistory'})[k] in attrs};
+    const button={dataset:attrs,hasAttribute:k=>({'data-cb-photo':'cbPhoto','data-cb-assign':'cbAssign','data-cb-open-pigeon':'cbOpenPigeon','data-cb-edit-comp':'cbEditComp','data-cb-history':'cbHistory','data-cb-pal-open':'cbPalOpen','data-cb-pal-edit':'cbPalEdit','data-cb-pal-remove':'cbPalRemove'})[k] in attrs};
     listeners.click({target:{closest:()=>button},stopPropagation(){}});
   }
   return {ctx,get,mode,add,click,panel,toggle,pelajeOptions,storage,stored:()=>JSON.parse(storage.get('colombaire_pigeons')),external:()=>JSON.parse(storage.get('colombaire_competition_external_pigeons_v1')||'[]'),quota:v=>{quota=v},render:()=>vm.runInContext('CBDeporte.renderCompetitions()',ctx)};
@@ -120,9 +120,9 @@ test('integración con HTML, almacenamiento y caché PWA',()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),app=fs.readFileSync(path.join(root,'app.js'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  for(const id of ['cb-comp-active','cb-comp-history','cb-comp-pigeon-filter','cb-comp-pigeon','cb-pigeon-photo-input','cb-photo-dialog','cb-ficha-photo','palomosConcursando'])
   assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
- assert.ok(html.indexOf('src="palomar-deportivo.js?v=2"')<html.indexOf('src="app.js?v=3.8-palomar"'));
+ assert.ok(html.indexOf('src="palomar-deportivo.js?v=3"')<html.indexOf('src="app.js?v=3.9-palmares"'));
  assert.match(app,/CBDeporte\.init\(\)/);assert.match(app,/CBDeporte\.renderProfile\(p\)/);
- assert.match(sw,/palomar-deportivo\.js\?v=2/);assert.match(sw,/palomar-deportivo\.css\?v=2/);assert.match(sw,/app\.js\?v=3\.8-palomar/);
+ assert.match(sw,/palomar-deportivo\.js\?v=3/);assert.match(sw,/palomar-deportivo\.css\?v=3/);assert.match(sw,/app\.js\?v=3\.9-palmares/);
 });
 
 test('orden alfabético y por edad: sin fecha o fecha inválida quedan al final',()=>{
@@ -167,4 +167,44 @@ test('palomo manual vive en registros deportivos, con anilla única, foto e hist
  t.click({cbEditComp:p.cbCompetitionHistory[0].id,pigeonId:p.id});t.get('cb-comp-state').value='finished';
  t.get('cb-comp-form').handlers.submit({preventDefault(){}});
  assert.equal(t.external()[0].cbCompetitionHistory[0].finalResult.points,1500);assert.equal(t.stored().length,3);
+});
+
+function manualResult(t,type,place,year,position,qualification='',note=''){
+ t.get('cb-pal-add').onclick();
+ t.get('cb-pal-type').value=type;t.get('cb-pal-town').value=place;t.get('cb-pal-year').value=year;t.get('cb-pal-position').value=position;t.get('cb-pal-qualification').value=qualification;t.get('cb-pal-note').value=note;
+ t.get('cb-pal-form').handlers.submit({preventDefault(){}});
+}
+test('palmarés individual: resultados manuales, medallas, temporadas y recarga',()=>{
+ const t=setup();t.click({cbPalOpen:'p1'});assert.equal(t.ctx.currentPage,'palmares');assert.match(t.get('cb-pal-identity').innerHTML,/Ejemplar Uno/);assert.match(t.get('cb-pal-seasons').innerHTML,/Tu palmarés empieza aquí/);
+ manualResult(t,'Comarcal','Fortaleny',2024,3,'Intercomarcal');manualResult(t,'Intercomarcal','Beneixida',2025,8);
+ assert.equal(t.stored()[0].cbCompetitionHistory.length,2);assert.equal(t.stored()[1].cbCompetitionHistory,undefined);
+ const html=t.get('cb-pal-seasons').innerHTML;assert.match(html,/Fortaleny/);assert.match(html,/Beneixida/);assert.match(html,/bronze/);assert.match(html,/Clasificado para Intercomarcal/);assert.ok(html.indexOf('Temporada 2025')<html.indexOf('Temporada 2024'));
+ assert.match(t.get('cb-pal-stats').innerHTML,/<strong>3º<\/strong>/);assert.match(t.get('cb-pal-stats').innerHTML,/<strong>1<\/strong><span>Podios/);
+ assert.equal(t.get('cb-comp-summary').textContent,'0 palomos · 0 participaciones activas');
+ const reload=setup(t.stored(),[]);reload.click({cbPalOpen:'p1'});assert.match(reload.get('cb-pal-seasons').innerHTML,/Fortaleny/);reload.click({cbPalOpen:'p2'});assert.doesNotMatch(reload.get('cb-pal-seasons').innerHTML,/Fortaleny/);
+});
+test('palmarés: valida, evita duplicado manual, edita y borra solo el resultado seleccionado',()=>{
+ const t=setup();t.click({cbPalOpen:'p1'});manualResult(t,'Comarcal','Villa',2024,0);assert.match(t.get('cb-pal-error').textContent,/puesto válido/);assert.equal(t.stored()[0].cbCompetitionHistory,undefined);
+ manualResult(t,'Comarcal','Villa',2024,2);manualResult(t,'Comarcal','villa',2024,3);assert.match(t.get('cb-pal-error').textContent,/Ya hay un resultado/);
+ const id=t.stored()[0].cbCompetitionHistory[0].id;t.click({cbPalEdit:id});assert.equal(t.get('cb-pal-position').value,2);t.get('cb-pal-position').value=1;t.get('cb-pal-form').handlers.submit({preventDefault(){}});assert.match(t.get('cb-pal-seasons').innerHTML,/gold/);assert.equal(t.stored()[0].cbCompetitionHistory.length,1);
+ t.click({cbPalRemove:id});assert.equal(t.stored()[0].cbCompetitionHistory.length,0);assert.match(t.get('cb-pal-seasons').innerHTML,/Tu palmarés empieza aquí/);
+});
+test('concurso finalizado aparece automáticamente, sin atribuir anilla ambigua ni resultado activo',()=>{
+ const t=setup();t.add('p1','id:c1');t.click({cbPalOpen:'p1'});assert.match(t.get('cb-pal-seasons').innerHTML,/Tu palmarés empieza aquí/);
+ const id=t.stored()[0].cbCompetitionHistory[0].id;t.click({cbEditComp:id,pigeonId:'p1'});t.get('cb-comp-state').value='finished';t.get('cb-comp-form').handlers.submit({preventDefault(){}});
+ t.click({cbPalOpen:'p1'});assert.match(t.get('cb-pal-seasons').innerHTML,/7º/);assert.match(t.get('cb-pal-seasons').innerHTML,/1420 puntos/);assert.match(t.get('cb-pal-seasons').innerHTML,/Temporada 2027/);
+ t.click({cbPalRemove:id});assert.equal(t.stored()[0].cbCompetitionHistory[0].finalResult.position,7);assert.equal(t.stored()[0].cbCompetitionHistory[0].palmaresHidden,true);assert.match(t.get('cb-comp-history').innerHTML,/1420/);assert.match(t.get('cb-pal-seasons').innerHTML,/Tu palmarés empieza aquí/);
+});
+test('palmarés de padres solo por ID confirmado, fotografía real o trofeo, escape de texto y cuota',()=>{
+ const t=setup([{...samples[0],fatherId:'p2',mother:'Ejemplar Tres'},{...samples[1],photo:'data:image/png;base64,AAAA'},samples[2]]);
+ vm.runInContext('CBDeporte.renderProfile(byId("p1"))',t.ctx);assert.equal(t.get('cb-pal-parent-father').hidden,false);assert.equal(t.get('cb-pal-parent-father').dataset.cbPalOpen,'p2');assert.equal(t.get('cb-pal-parent-mother').hidden,true);
+ t.click({cbPalOpen:'p1'});assert.match(t.get('cb-pal-identity').innerHTML,/cb-pal-emblem/);assert.doesNotMatch(t.get('cb-pal-identity').innerHTML,/<img/);
+ t.click({cbPalOpen:'p2'});assert.match(t.get('cb-pal-identity').innerHTML,/data:image\/png/);
+ manualResult(t,'Otro','<img onerror=alert(1)>',2022,2,'','<script>');assert.match(t.get('cb-pal-seasons').innerHTML,/&lt;img/);assert.match(t.get('cb-pal-seasons').innerHTML,/&lt;script&gt;/);
+ t.quota(true);manualResult(t,'Comarcal','Villa',2023,1);assert.match(t.get('cb-pal-error').textContent,/anteriores se conservan/);assert.equal(t.stored()[1].cbCompetitionHistory.length,1);
+});
+test('palmarés integrado en la ficha y página propia, sin imágenes de archivo',()=>{
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');for(const id of ['cb-pal-entry','palmares','cb-pal-identity','cb-pal-seasons','cb-pal-form','cb-pal-parent-father','cb-pal-parent-mother'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
+ assert.match(html,/<section id="ficha"[\s\S]*?id="cb-pal-entry"[\s\S]*?<\/section>/);
+ assert.doesNotMatch(html.match(/<section id="palmares"[\s\S]*?<\/section>/)[0],/<img/);
 });
