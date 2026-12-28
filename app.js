@@ -34,8 +34,10 @@ function parentDisplay(p,type){const linked=byId(p[type+'Id']);if(linked){const 
 function parentName(p,type){const id=p[type+"Id"];if(id&&byId(id))return displayPigeonName(byId(id));return p[type]||(type==="father"?"Desconocido":"Desconocida")}
 function showPage(id){
  pages.forEach(p=>p.classList.toggle("active",p.id===id));
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id||(id==="palomosConcursando"&&b.dataset.go==="palomar")));
  if(id==="cria")renderBreeding();
+ if(id==="palomar")render();
+ if(id==="palomosConcursando")CBDeporte.renderCompetitions();
  if(id==="inicio")renderHomeBreeding();
  currentPage=id;
  window.scrollTo(0,0);
@@ -59,8 +61,22 @@ document.addEventListener("click",e=>{
 document.querySelectorAll("nav [data-go]").forEach(btn=>btn.addEventListener("click",()=>{navigationHistory=[];}));
 
 // MI PALOMAR
-function render(list=pigeons){const box=$("#pigeonList");$("#pigeonCount").textContent=`${pigeons.length} palomo${pigeons.length===1?"":"s"} registrado${pigeons.length===1?"":"s"}`;document.getElementById("cb-pigeons-fold-count")?.replaceChildren(document.createTextNode(`(${list.length})`));box.innerHTML=list.map(p=>{const sx=p.sex==="Macho"?"♂":p.sex==="Hembra"?"♀":"?";const sexClass=p.sex==="Macho"?"cb-sex-male":p.sex==="Hembra"?"cb-sex-female":"cb-sex-unknown";return`<div class="list-card" data-id="${p.id}"><div><b>${cbEscape(displayPigeonName(p))}</b><small>${p.ring||"Sin anilla"} · ${p.color||"Sin pelaje"}</small><small>Padre: ${cbEscape(parentDisplay(p,"father"))} · Madre: ${cbEscape(parentDisplay(p,"mother"))}</small><span class="status-pill ${cbStatusClass(p.status)}">${p.status||"Activo"}</span></div><div class="sex ${sexClass}">${sx}</div></div>`}).join("");box.querySelectorAll(".list-card").forEach(c=>c.onclick=()=>openPigeon(c.dataset.id))}
-function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","color","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);go("ficha")}
+function render(list=CBDeporte.filteredPigeons()){
+ const box=$("#pigeonList");
+ $("#pigeonCount").textContent=`${pigeons.length} palomo${pigeons.length===1?"":"s"} registrado${pigeons.length===1?"":"s"}`;
+ document.getElementById("cb-pigeons-fold-count")?.replaceChildren(document.createTextNode(`(${list.length})`));
+ box.innerHTML=list.map(p=>{
+  const sx=p.sex==="Macho"?"♂":p.sex==="Hembra"?"♀":"?";
+  const sexClass=p.sex==="Macho"?"cb-sex-male":p.sex==="Hembra"?"cb-sex-female":"cb-sex-unknown";
+  return `<div class="list-card cb-list-photo-card" data-id="${cbEscape(p.id)}" tabindex="0">${CBDeporte.photoMarkup(p)}<div class="cb-list-photo-info"><b>${cbEscape(displayPigeonName(p))}</b><small>${cbEscape(p.ring||"Sin anilla")} · ${cbEscape(p.color||"Sin pelaje")}</small><small>Padre: ${cbEscape(parentDisplay(p,"father"))} · Madre: ${cbEscape(parentDisplay(p,"mother"))}</small><span class="status-pill ${cbStatusClass(p.status)}">${cbEscape(p.status||"Activo")}</span></div><div class="sex ${sexClass}">${sx}</div></div>`;
+ }).join("");
+ box.querySelectorAll(".list-card").forEach(c=>{
+  c.onclick=e=>{if(!e.target.closest("button"))openPigeon(c.dataset.id)};
+  c.onkeydown=e=>{if(e.target===c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openPigeon(c.dataset.id)}};
+ });
+ CBDeporte.updateCount();
+}
+function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","color","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);CBDeporte.renderProfile(p);go("ficha")}
 
 // DESCENDENCIA: los vínculos confirmados dependen exclusivamente de IDs.
 function cbRenderDesc(parent){
@@ -121,7 +137,7 @@ function cbRenderDesc(parent){
  const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};
  set('cb-lineage-name',displayPigeonName(parent));set('cb-lineage-ring',parent.ring||'Sin anilla');
  set('cb-lineage-meta',(parent.sex||'Sexo sin determinar')+' · '+(parent.color||'Pelaje sin registrar')+' · '+(parent.status||'Activo'));
- const photo=document.getElementById('cb-lineage-photo'),placeholder=document.getElementById('cb-lineage-photo-placeholder');if(photo&&placeholder){photo.hidden=!parent.photo;photo.removeAttribute('src');if(parent.photo)photo.src=parent.photo;placeholder.hidden=!!parent.photo;}
+ const photo=document.getElementById('cb-lineage-photo'),placeholder=document.getElementById('cb-lineage-photo-placeholder');if(photo&&placeholder){const src=CBDeporte.photo(parent);photo.hidden=!src;photo.removeAttribute('src');if(src)photo.src=src;placeholder.hidden=!!src;}
 
  const profile=document.querySelector('.cb-lineage-profile');
  if(profile){profile.classList.toggle('is-female',parent.sex==='Hembra');profile.classList.toggle('is-male',parent.sex==='Macho')}
@@ -143,13 +159,8 @@ function cbOpenLineage(){const p=byId(currentId);if(!p)return;cbRenderDesc(p);go
 document.getElementById('cb-desc-entry')?.addEventListener('click',cbOpenLineage);
 document.getElementById('cb-desc-tab')?.addEventListener('click',cbOpenLineage);
 document.getElementById('cb-lineage-edit')?.addEventListener('click',()=>{if(currentId)openForm(currentId)});
-// V7: fotografía local asociada al registro; incluida en la exportación JSON de palomos.
-document.getElementById('cb-photo-button')?.addEventListener('click',()=>document.getElementById('cb-photo-input')?.click());
-document.getElementById('cb-photo-input')?.addEventListener('change',async function(){
- const file=this.files?.[0],p=byId(currentId);if(!file||!p)return;
- if(!file.type.startsWith('image/')){alert('Selecciona una imagen.');return}
- try{const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');const side=320;canvas.width=canvas.height=side;const ctx=canvas.getContext('2d');const crop=Math.min(bitmap.width,bitmap.height);ctx.drawImage(bitmap,(bitmap.width-crop)/2,(bitmap.height-crop)/2,crop,crop,0,0,side,side);bitmap.close();const old=p.photo;p.photo=canvas.toDataURL('image/jpeg',.76);try{save()}catch(err){p.photo=old;alert('No queda espacio para guardar esta foto. Conserva tu copia JSON y utiliza una imagen más pequeña.');return}cbRenderDesc(p)}catch(err){alert('No se pudo procesar la fotografía: '+err.message)}finally{this.value=''}
-});
+// Una única fotografía, compartida en lista, ficha, descendencia y concursos.
+document.getElementById('cb-photo-button')?.addEventListener('click',()=>CBDeporte.showPhoto(currentId));
 
 function fillParentSelects(editId){const f=$("#p-father"),m=$("#p-mother");f.innerHTML='<option value="">Desconocido / no registrado</option>';m.innerHTML='<option value="">Desconocida / no registrada</option>';pigeons.filter(p=>p.id!==editId&&p.sex==="Macho").forEach(p=>f.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)));pigeons.filter(p=>p.id!==editId&&p.sex==="Hembra").forEach(p=>m.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)))}
 // Sugerencias de progenitores: sin alterar el guardado de identificadores existente.
@@ -177,8 +188,12 @@ for(const role of ["father","mother"]){document.getElementById("p-"+role).addEve
 $("#addPigeon").onclick=()=>openForm();$("#editPigeon").onclick=()=>openForm(currentId);
 $("#pigeonForm").addEventListener("submit",e=>{e.preventDefault();const id=$("#p-index").value,old=id?byId(id):{},p={...old,id:id||makeId("p")};["name","ring","owner","color","sex","birth","status"].forEach(k=>p[k]=$("#p-"+k).value.trim());p.sport=$('#p-sport').value;p.breeder=$('#p-breeder').value;p.fatherId=$("#p-father").value;p.motherId=$("#p-mother").value;p.father=p.fatherId&&byId(p.fatherId)?byId(p.fatherId).name:($('#p-father-text').value.trim()||old.father||"Desconocido");p.mother=p.motherId&&byId(p.motherId)?byId(p.motherId).name:($('#p-mother-text').value.trim()||old.mother||"Desconocida");if(id)pigeons=pigeons.map(x=>x.id===id?p:x);else pigeons.unshift(p);save();cbSuggestions();render();openPigeon(p.id)});
 $("#deletePigeon").onclick=()=>{const p=byId(currentId);if(!p)return;$("#deleteTitle").textContent=`¿Eliminar a ${p.name}?`;$("#deleteModal").classList.add("show")};$("#cancelDelete").onclick=closeModal;function closeModal(){$("#deleteModal").classList.remove("show")}$("#confirmDelete").onclick=()=>{const doomed=currentId;pigeons=pigeons.filter(p=>p.id!==doomed).map(p=>({...p,fatherId:p.fatherId===doomed?"":p.fatherId,motherId:p.motherId===doomed?"":p.motherId}));save();render();closeModal();go("palomar")};
-$("#search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();render(pigeons.filter(p=>Object.values(p).join(" ").toLowerCase().includes(q)))});
-document.querySelectorAll(".filters button").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".filters button").forEach(b=>b.classList.remove("selected"));btn.classList.add("selected");const t=btn.textContent;let list=pigeons;if(t==="Machos")list=pigeons.filter(p=>p.sex==="Macho");if(t==="Hembras")list=pigeons.filter(p=>p.sex==="Hembra");if(t==="Activos")list=pigeons.filter(p=>(p.status||"Activo")==="Activo");render(list)}));
+$("#search").addEventListener("input",()=>render());
+document.querySelectorAll("#palomar .filters button[data-pigeon-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("#palomar .filters button[data-pigeon-filter]").forEach(b=>b.classList.remove("selected"));
+ btn.classList.add("selected");render();
+}));
+CBDeporte.init();
 
 // CRÍA
 function renderHomeBreeding() {
