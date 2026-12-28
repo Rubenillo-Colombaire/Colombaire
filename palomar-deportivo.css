@@ -1,0 +1,59 @@
+/* COLOMBAIRE · añadidos aislados de Mi Palomar. */
+#palomar .filters{flex-wrap:wrap;overflow:visible}
+#palomar .filters .cb-comp-filter{font-weight:700;white-space:normal;max-width:100%;border-color:#b9c9b9}
+#palomar .filters .cb-comp-filter:hover{background:#e8f0e9}
+#pigeonList .cb-list-photo-card{grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center}
+#pigeonList .cb-list-photo-info{min-width:0;overflow-wrap:anywhere}
+#pigeonList .cb-list-photo-card .sex{align-self:start;line-height:34px}
+.cb-pigeon-photo{width:64px;height:64px;display:grid;place-items:center;flex:none;padding:0;position:relative;background:#edf2eb;border:1px dashed #9cb1a2;color:#194b37;border-radius:10px;overflow:hidden;cursor:pointer}
+.cb-pigeon-photo>span{font-size:30px;font-weight:400;line-height:1}
+.cb-pigeon-photo.has-photo{border-style:solid;background:#e8eee8}
+.cb-pigeon-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.cb-pigeon-photo:focus-visible,.cb-comp-name:focus-visible,.cb-comp-link:focus-visible{outline:2px solid #347451;outline-offset:3px}
+#ficha .cb-ficha-photo{display:flex;align-items:center;gap:14px;padding:12px;margin:12px 0;background:#f6f7f2;border:1px solid #dfe6dc;border-radius:11px}
+#ficha .cb-ficha-photo .cb-pigeon-photo{width:88px;height:88px}
+.cb-ficha-photo-info{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere;flex:1}
+.cb-comp-link,.cb-comp-name{border:0;background:none;color:#194b37;padding:0;text-align:left;font:inherit;font-weight:700;cursor:pointer}
+.cb-comp-link{font-size:13px;text-decoration:underline;text-underline-offset:3px;width:fit-content}
+.cb-comp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.cb-comp-card{background:white;border:1px solid var(--line,#d6dfd5);border-radius:13px;padding:15px;display:grid;gap:12px;min-width:0;box-shadow:0 2px 6px #164b3a08;align-content:start}
+.cb-comp-card-head{display:flex;align-items:center;gap:12px}
+.cb-comp-card-head .cb-pigeon-photo{width:78px;height:78px}
+.cb-comp-identity{flex:1;min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.cb-comp-name{font-size:18px}
+.cb-comp-identity small,.cb-comp-contest small,.cb-comp-result-note,.cb-comp-empty small,.cb-ficha-photo small{color:#64776a;display:block;font-size:12px}
+.cb-comp-tag{display:inline-block;width:fit-content;color:#194b37;background:#e4efe5;border-radius:18px;padding:4px 8px;font-size:11px;font-weight:700;max-width:100%}
+.cb-comp-tag.is-complete{background:#f0ede3;color:#665a3f}
+.cb-comp-contest{border-top:1px solid #e8ede7;padding-top:12px;display:grid;gap:4px;overflow-wrap:anywhere}
+.cb-comp-next{margin:0;color:#194b37;font-size:13px}
+.cb-comp-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cb-comp-metrics>div{background:#f4f6f1;border-radius:9px;padding:10px;display:grid;gap:4px;overflow-wrap:anywhere}
+.cb-comp-metrics small{font-size:11px;color:#64776a}
+.cb-comp-metrics strong{font-size:22px;color:#194b37}
+.cb-comp-card-actions,.cb-comp-form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.cb-comp-card-actions button,.cb-comp-form-actions button{border-radius:8px;padding:10px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:42px}
+.cb-comp-card-actions button{flex:1}
+.cb-comp-empty{grid-column:1/-1;color:#64776a;padding:20px;background:#fff;border:1px dashed #bdcbbb;border-radius:12px;display:grid;gap:6px;margin:0}
+.cb-comp-empty strong{color:#194b37}
+.cb-comp-history{margin-top:15px;border:1px solid #dce5da;border-radius:12px;background:#f7f8f3;padding:12px}
+.cb-comp-history>summary{cursor:pointer;color:#194b37;font-weight:700;padding:3px 0}
+.cb-comp-history[open]>.cb-comp-grid{margin-top:14px}
+.cb-deporte-dialog{max-height:88dvh;overflow:auto;width:min(460px,calc(100vw - 28px));border:1px solid #b8c5b8;border-radius:16px;padding:18px;margin:auto;background:#fff;color:#194b37;box-shadow:0 15px 40px #13392938}
+.cb-deporte-dialog:not([open]){display:none!important}
+.cb-deporte-dialog::backdrop{background:#102e27a8}
+.cb-deporte-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cb-deporte-dialog-head h3{margin:0;font:700 21px Georgia,serif;overflow-wrap:anywhere}
+.cb-deporte-dialog-head button{width:42px;height:42px;flex:none;border:1px solid #dce5da;background:#eef2eb;color:#194b37;border-radius:9px;font-size:26px;cursor:pointer}
+#cb-photo-preview{width:100%;height:auto;max-height:55dvh;object-fit:contain;background:#f0f3ed;border-radius:10px}
+.cb-deporte-form{display:grid;gap:13px}
+.cb-deporte-form label{display:grid;gap:5px;font-size:13px;font-weight:700}
+.cb-deporte-form input,.cb-deporte-form select{min-width:0;width:100%;font:inherit;font-size:16px;padding:11px;background:white;border:1px solid #b9c9b9;color:#194b37;border-radius:8px}
+.cb-deporte-dialog [hidden],.cb-deporte-notice[hidden]{display:none!important}
+.cb-comp-form-actions{justify-content:flex-end}
+.cb-deporte-notice{margin:8px 0;padding:10px 12px;background:#e6f0e7;color:#194b37;border-radius:8px;font-size:13px}
+#cb-comp-error,.cb-deporte-notice.is-error,#cb-photo-status.is-error{color:#a03928}
+#cb-comp-error:empty,#cb-photo-status:empty{display:none}
+@media(max-width:480px){#pigeonList .cb-list-photo-card{grid-template-columns:56px minmax(0,1fr) auto;padding:10px;gap:8px}#pigeonList .cb-pigeon-photo{width:56px;height:56px}#pigeonList .cb-list-photo-card .sex{min-width:31px;font-size:19px;line-height:30px}.cb-comp-card{padding:12px}#palomar .filters{gap:6px}#palomar .filters button{padding:7px 12px}#ficha .cb-ficha-photo .cb-pigeon-photo{width:72px;height:72px}}
+
+.cb-comp-filter-label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#194b37;margin:0 0 14px}
+.cb-comp-filter-label select{min-width:0;max-width:100%;flex:1;background:#fff;border:1px solid #bdcbbb;border-radius:8px;color:#194b37;font:inherit;font-size:16px;padding:10px}

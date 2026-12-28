@@ -14,6 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="style.css?v=3.5">
+  <link rel="stylesheet" href="palomar-deportivo.css?v=1">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
 <style>
@@ -229,15 +230,44 @@
         <button data-go="cria">CRÍA</button>
       </div>
       <input id="search" class="search" placeholder="🔎 Buscar por nombre, anilla o pelaje...">
-      <div class="filters"><button class="selected">Todos</button><button>Machos</button><button>Hembras</button><button>Activos</button></div>
+      <div class="filters"><button type="button" class="selected" data-pigeon-filter="Todos">Todos</button><button type="button" data-pigeon-filter="Machos">Machos</button><button type="button" data-pigeon-filter="Hembras">Hembras</button><button type="button" data-pigeon-filter="Activos">Activos</button><button type="button" class="cb-comp-filter" data-go="palomosConcursando">🏆 Palomos Concursando<span id="cb-comp-count"></span></button></div>
+      <p class="cb-deporte-notice" id="cb-palomar-notice" role="status" hidden></p>
       <details id="cb-pigeons-fold" class="cb-pigeons-fold" open><summary><span>🕊 Mis palomos <small id="cb-pigeons-fold-count"></small></span><span class="cb-fold-chevron cb-ui-chevron" aria-hidden="true"></span></summary><div id="pigeonList"></div></details><div class="coloms-import-panel"><strong>📁 Importar palomos históricos (archivo privado)</strong><p>Selecciona el archivo JSON de tu tabla Coloms. Se añadirá a este dispositivo, sin subirlo a internet y sin sustituir tus palomos actuales. Las anillas repetidas se conservan como registros distintos.</p><input id="colomsFile" type="file" accept=".json,application/json"><div id="colomsStatus" role="status" aria-live="polite">Sin importaciones pendientes.</div></div><div class="cb-backup-tools"><button type="button" id="cb-backup-export">⬇ Descargar copia de seguridad</button><small>Guarda este archivo antes de actualizar o cambiar de dispositivo.</small><label class="cb-restore-button" for="cb-restore-palomar">↑ Restaurar copia completa (solo pruebas)</label><input type="file" id="cb-restore-palomar" accept=".json,application/json" hidden><small id="cb-restore-status">La restauración sustituye los datos COLOMBAIRE de este navegador. Haz una copia antes.</small></div>
     </section>
+
+    <section id="palomosConcursando" class="page cb-comp-page">
+      <div class="title-row"><button type="button" class="back app-back" aria-label="Volver a Mi Palomar">‹</button><div><h2>PALOMOS CONCURSANDO</h2><small id="cb-comp-summary"></small></div><button type="button" class="plus" id="cb-add-comp" aria-label="Añadir participación">＋</button></div>
+      <p id="cb-comp-notice" class="cb-deporte-notice" role="status" hidden></p>
+      <label class="cb-comp-filter-label">Ver participaciones de <select id="cb-comp-pigeon-filter"><option value="">Todos los palomos</option></select></label>
+      <div id="cb-comp-active" class="cb-comp-grid"></div>
+      <details class="cb-comp-history"><summary>Historial deportivo <span id="cb-comp-history-count"></span></summary><div id="cb-comp-history" class="cb-comp-grid"></div></details>
+    </section>
+    <input id="cb-pigeon-photo-input" type="file" accept="image/*" hidden>
+    <dialog id="cb-photo-dialog" class="cb-deporte-dialog" aria-labelledby="cb-photo-title">
+      <div class="cb-deporte-dialog-head"><h3 id="cb-photo-title">Fotografía del palomo</h3><button type="button" id="cb-photo-close" aria-label="Cerrar fotografía">×</button></div>
+      <img id="cb-photo-preview" alt="Fotografía ampliada del ejemplar">
+      <p id="cb-photo-status" role="status" aria-live="polite"></p>
+      <div class="cb-comp-form-actions"><button type="button" class="secondary" id="cb-photo-remove">Eliminar foto</button><button type="button" class="primary" id="cb-photo-replace">Cambiar foto</button></div>
+    </dialog>
+    <dialog id="cb-comp-dialog" class="cb-deporte-dialog" aria-labelledby="cb-comp-dialog-title">
+      <div class="cb-deporte-dialog-head"><h3 id="cb-comp-dialog-title">Añadir participación</h3><button type="button" id="cb-comp-close" aria-label="Cerrar">×</button></div>
+      <form id="cb-comp-form" class="cb-deporte-form">
+        <label>Palomo<select id="cb-comp-pigeon" required></select></label>
+        <label>Concurso<select id="cb-comp-contest" required></select></label>
+        <label id="cb-comp-manual-wrap" hidden>Nombre del concurso<input id="cb-comp-manual" maxlength="120" type="text" placeholder="Ej. Comarcal de Catarroja 2027"></label>
+        <label>Próxima suelta (opcional)<input type="date" id="cb-comp-date"></label>
+        <label id="cb-comp-state-wrap" hidden>Estado de la participación<select id="cb-comp-state"><option value="active">Concursando</option><option value="finished">Finalizado</option><option value="qualified">Clasificado para la siguiente fase</option><option value="withdrawn">Retirado</option></select></label>
+        <p id="cb-comp-error" role="alert"></p>
+        <div class="cb-comp-form-actions"><button type="button" class="secondary" id="cb-comp-cancel">Cancelar</button><button type="submit" class="primary">Guardar</button></div>
+      </form>
+    </dialog>
 
     <section id="ficha" class="page">
       <div class="title-row"><button class="back app-back" data-go="palomar">‹</button><div><h2 id="f-name">Toretto</h2><small id="f-ring">ESP-2024-01587</small></div><button id="editPigeon" type="button" aria-label="Editar palomo">✎ Editar</button></div>
       <div class="tabs"><button class="selected">Información</button><button data-go="cria">Cría</button><button data-go="salud">Salud</button><button data-go="concursos">Concursos</button><button id="observationsTab">Observaciones</button><button id="cb-desc-tab" type="button">🌿 Descendientes</button></div>
       <section class="detail-card cb-ficha-card">
         <div class="cb-ficha-band">🕊️ IDENTIFICACIÓN</div>
+        <div id="cb-ficha-photo" class="cb-ficha-photo"></div>
         <div class="detail-grid cb-ficha-fields">
           <div><small>Anilla</small><b id="d-ring"></b></div><div><small>Propietario</small><b id="d-owner"></b></div>
           <div><small>Pelaje</small><b id="d-color"></b></div><div><small>Sexo</small><b id="d-sex"></b></div>
@@ -256,7 +286,7 @@
 
     <section id="descendientes" class="page cb-lineage-page">
       <div class="cb-lineage-top"><button class="back app-back" type="button" aria-label="Volver a la ficha">‹</button><div><span class="cb-lineage-kicker">MI PALOMAR / FICHA / DESCENDIENTES</span><h2>Descendientes</h2><p>Crías registradas, agrupadas por pareja reproductora.</p></div></div>
-      <div class="cb-lineage-profile"><button class="cb-lineage-avatar cb-photo-button" id="cb-photo-button" type="button" title="Añadir o cambiar fotografía del palomo" aria-label="Añadir o cambiar fotografía del palomo"><img id="cb-lineage-photo" alt="Fotografía del ejemplar" hidden><span id="cb-lineage-photo-placeholder">📷</span></button><input id="cb-photo-input" type="file" accept="image/*" hidden><div class="cb-lineage-identity"><span class="cb-lineage-kicker">EJEMPLAR SELECCIONADO</span><h3 id="cb-lineage-name"></h3><p id="cb-lineage-ring"></p><div id="cb-lineage-meta" class="cb-lineage-meta"></div></div><button id="cb-lineage-edit" class="cb-lineage-edit" type="button">✎ Editar ficha</button></div>
+      <div class="cb-lineage-profile"><button class="cb-lineage-avatar cb-photo-button" id="cb-photo-button" type="button" title="Añadir o cambiar fotografía del palomo" aria-label="Añadir o cambiar fotografía del palomo"><img id="cb-lineage-photo" alt="Fotografía del ejemplar" hidden><span id="cb-lineage-photo-placeholder">📷</span></button><div class="cb-lineage-identity"><span class="cb-lineage-kicker">EJEMPLAR SELECCIONADO</span><h3 id="cb-lineage-name"></h3><p id="cb-lineage-ring"></p><div id="cb-lineage-meta" class="cb-lineage-meta"></div></div><button id="cb-lineage-edit" class="cb-lineage-edit" type="button">✎ Editar ficha</button></div>
       <div class="cb-lineage-summary" id="cb-lineage-summary"></div>
       <div class="cb-lineage-layout"><div class="cb-lineage-main"><div class="cb-lineage-heading"><div><h3>✦ Descendencia</h3><p>Selecciona una cría para consultar su ficha.</p></div></div><div id="cb-desc-body"></div></div><aside class="cb-lineage-aside"><div class="cb-lineage-panel"><h3>◈ Resumen de descendencia</h3><div id="cb-lineage-stats"></div></div><div class="cb-lineage-panel"><h3>ⓘ Información</h3><p>Solo se consideran confirmados los vínculos guardados con el identificador del progenitor.</p><p>Los históricos se muestran por separado y nunca se vinculan automáticamente.</p></div></aside></div>
     </section>
@@ -523,7 +553,8 @@
 })();
 </script>
 <script src="cria-resumen.js?v=1"></script>
-<script src="app.js?v=3.6"></script>
+<script src="palomar-deportivo.js?v=1"></script>
+<script src="app.js?v=3.7-deporte"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
 (()=>{'use strict';
@@ -582,57 +613,90 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0l';
+   const CURRENT='1.0m';
+   const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
    const action=document.getElementById('cb-update-action');
    const close=document.getElementById('cb-update-close');
-   let updating=false, checking=false, registration=null;
+   let updating=false, checking=false, registration=null, remoteVersion=null, autoTimer=null, dismissedVersion=null;
+   let lastActivity=Date.now();
+   for(const event of ['pointerdown','keydown','input']) document.addEventListener(event,()=>{lastActivity=Date.now();},{passive:true});
    const show=(version)=>{message.textContent='COLOMBAIRE v'+version+' disponible';banner.hidden=false;};
-   const check=async()=>{
-     if(checking||!navigator.onLine)return;
-     checking=true;
-     try {
-       if(registration) await registration.update();
-       // Se consulta un documento independiente, con URL distinta en cada comprobación.
-       const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
-       if(!r.ok)return;
-       const info=await r.json();
-       if(typeof info.version==='string'&&info.version!==CURRENT)show(info.version);
-     }catch(e){console.warn('Comprobación de versión:',e)}finally{checking=false;}
-   };
-   action.addEventListener('click',async()=>{
+   const safeToUpdate=()=>!document.hidden && navigator.onLine &&
+     document.querySelector('.page.active')?.id==='inicio' &&
+     !document.querySelector('dialog[open], .modal.show, [role="dialog"][aria-modal="true"]:not([hidden])') &&
+     !document.activeElement?.matches('input,textarea,select,[contenteditable="true"]') &&
+     Date.now()-lastActivity>=2500;
+   const apply=async(automatic=false)=>{
      if(updating)return;updating=true;
      action.disabled=true;action.textContent='Actualizando…';
      try {
-       if(registration){await registration.update();
+       if(registration){
+         try{await registration.update();}catch(e){console.warn('Actualización del service worker:',e);}
          if(registration.waiting)registration.waiting.postMessage({type:'SKIP_WAITING'});
        }
-       // La navegación solicita una URL nueva, evitando reutilizar la página HTML antigua.
+       if(automatic&&!safeToUpdate()){
+         try{if(sessionStorage.getItem(AUTO_ATTEMPT)===remoteVersion)sessionStorage.removeItem(AUTO_ATTEMPT);}catch{}
+         action.disabled=false;action.textContent='Actualizar';updating=false;return;
+       }
+       // No borrar localStorage: los palomos y las fotos permanecen en el mismo origen.
        const target=new URL('./',location.href);
        target.searchParams.set('actualizacion',Date.now().toString());
        location.replace(target.href);
      }catch(e){action.disabled=false;action.textContent='Reintentar';updating=false;}
-   });
-   close.addEventListener('click',()=>banner.hidden=true);
+   };
+   const queueAutomatic=()=>{
+     if(!remoteVersion||remoteVersion===CURRENT||dismissedVersion===remoteVersion||updating||autoTimer!==null)return;
+     // Si el usuario está editando o fuera de Inicio, conservar el aviso sin recargar.
+     autoTimer=setTimeout(()=>{
+       autoTimer=null;
+       if(!remoteVersion||remoteVersion===CURRENT||dismissedVersion===remoteVersion||!safeToUpdate())return;
+       try{
+         // Una sola recarga automática por versión y sesión: evita bucles si el despliegue tarda.
+         if(sessionStorage.getItem(AUTO_ATTEMPT)===remoteVersion)return;
+         sessionStorage.setItem(AUTO_ATTEMPT,remoteVersion);
+       }catch{return;} // Si no podemos registrar el intento, el botón manual sigue disponible.
+       apply(true);
+     },3000);
+   };
+   const check=async(manual=false)=>{
+     if(checking||!navigator.onLine||updating)return;
+     checking=true;
+     try {
+       if(registration){try{await registration.update();}catch(e){console.warn('Comprobación del service worker:',e);}}
+       const r=await fetch('./version.json?check='+Date.now(),{cache:'no-store'});
+       if(!r.ok)return;
+       const info=await r.json();
+       if(typeof info.version!=='string'||!info.version.trim())return;
+       remoteVersion=info.version;
+       if(remoteVersion===CURRENT){
+         banner.hidden=true;
+         try{if(sessionStorage.getItem(AUTO_ATTEMPT)===CURRENT)sessionStorage.removeItem(AUTO_ATTEMPT);}catch{}
+         return;
+       }
+       if(manual)dismissedVersion=null;
+       if(dismissedVersion!==remoteVersion){show(remoteVersion);queueAutomatic();}
+     }catch(e){console.warn('Comprobación de versión:',e)}finally{checking=false;}
+   };
+   action.addEventListener('click',()=>apply(false));
+   close.addEventListener('click',()=>{banner.hidden=true;dismissedVersion=remoteVersion;if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null;}});
    window.addEventListener('load',async()=>{
      if('serviceWorker' in navigator){
        try{registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
-         navigator.serviceWorker.addEventListener('controllerchange',()=>{
-           // No recargar mientras el usuario esté rellenando formularios.
-           check();
-         });
+         navigator.serviceWorker.addEventListener('controllerchange',()=>check());
        }catch(e){console.warn('Service worker:',e)}
      }
      check();
    });
    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
-   window.addEventListener('online',check);
-   // Comprobación manual sin salir de la app.
+   window.addEventListener('online',()=>check());
+   // Comprobar periódicamente mientras la app esté visible; actuar solo en Inicio sin edición.
+   setInterval(()=>{if(!document.hidden)check();},60000);
    const updateBtn=document.getElementById('cb-check-updates');
    if(updateBtn)updateBtn.addEventListener('click',async()=>{
      updateBtn.disabled=true;updateBtn.textContent='Buscando…';
-     await check();
+     await check(true);
      if(banner.hidden){updateBtn.textContent='Ya tienes la última versión';}
      else{updateBtn.textContent='Actualización encontrada';}
      setTimeout(()=>{updateBtn.disabled=false;updateBtn.textContent='Buscar actualizaciones';},3000);
