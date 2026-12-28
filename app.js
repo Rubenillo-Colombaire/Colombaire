@@ -33,6 +33,8 @@ function displayPigeonName(p){const n=String(p.name||'').trim();return (!n||/^(s
 function parentDisplay(p,type){const linked=byId(p[type+'Id']);if(linked){const n=displayPigeonName(linked);return n===linked.ring?n:n+' · '+(linked.ring||'Anilla no registrada');}return parentName(p,type);}
 function parentName(p,type){const id=p[type+"Id"];if(id&&byId(id))return displayPigeonName(byId(id));return p[type]||(type==="father"?"Desconocido":"Desconocida")}
 function showPage(id){
+ document.querySelectorAll(".cb-pelaje-panel").forEach(el=>el.hidden=true);
+ document.querySelectorAll(".cb-pelaje-toggle").forEach(b=>b.setAttribute("aria-expanded","false"));
  pages.forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id||(id==="palomosConcursando"&&b.dataset.go==="palomar")));
  if(id==="cria")renderBreeding();
@@ -68,7 +70,7 @@ function render(list=CBDeporte.filteredPigeons()){
  box.innerHTML=list.map(p=>{
   const sx=p.sex==="Macho"?"♂":p.sex==="Hembra"?"♀":"?";
   const sexClass=p.sex==="Macho"?"cb-sex-male":p.sex==="Hembra"?"cb-sex-female":"cb-sex-unknown";
-  return `<div class="list-card cb-list-photo-card" data-id="${cbEscape(p.id)}" tabindex="0">${CBDeporte.photoMarkup(p)}<div class="cb-list-photo-info"><b>${cbEscape(displayPigeonName(p))}</b><small>${cbEscape(p.ring||"Sin anilla")} · ${cbEscape(p.color||"Sin pelaje")}</small><small>Padre: ${cbEscape(parentDisplay(p,"father"))} · Madre: ${cbEscape(parentDisplay(p,"mother"))}</small><span class="status-pill ${cbStatusClass(p.status)}">${cbEscape(p.status||"Activo")}</span></div><div class="sex ${sexClass}">${sx}</div></div>`;
+  return `<div class="list-card cb-list-photo-card" data-id="${cbEscape(p.id)}" tabindex="0">${CBDeporte.photoMarkup(p)}<div class="cb-list-photo-info"><b>${cbEscape(displayPigeonName(p))}</b><small>${cbEscape(p.ring||"Sin anilla")} · ${cbEscape(CBDeporte.colorLabel(p.color))}</small><small>Padre: ${cbEscape(parentDisplay(p,"father"))} · Madre: ${cbEscape(parentDisplay(p,"mother"))}</small><span class="status-pill ${cbStatusClass(p.status)}">${cbEscape(p.status||"Activo")}</span></div><div class="sex ${sexClass}">${sx}</div></div>`;
  }).join("");
  box.querySelectorAll(".list-card").forEach(c=>{
   c.onclick=e=>{if(!e.target.closest("button"))openPigeon(c.dataset.id)};
@@ -76,7 +78,7 @@ function render(list=CBDeporte.filteredPigeons()){
  });
  CBDeporte.updateCount();
 }
-function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","color","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);CBDeporte.renderProfile(p);go("ficha")}
+function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-color").textContent=CBDeporte.colorLabel(p.color);$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);CBDeporte.renderProfile(p);go("ficha")}
 
 // DESCENDENCIA: los vínculos confirmados dependen exclusivamente de IDs.
 function cbRenderDesc(parent){
