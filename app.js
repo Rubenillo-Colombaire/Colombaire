@@ -36,7 +36,7 @@ function showPage(id){
  document.querySelectorAll(".cb-pelaje-panel").forEach(el=>el.hidden=true);
  document.querySelectorAll(".cb-pelaje-toggle").forEach(b=>b.setAttribute("aria-expanded","false"));
  pages.forEach(p=>p.classList.toggle("active",p.id===id));
- document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id||(id==="palomosConcursando"&&b.dataset.go==="palomar")));
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id||(["ficha","palmares","descendientes","palomosConcursando"].includes(id)&&b.dataset.go==="palomar")));
  if(id==="cria")renderBreeding();
  if(id==="palomar")render();
  if(id==="palomosConcursando")CBDeporte.renderCompetitions();
