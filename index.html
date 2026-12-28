@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
   <link rel="stylesheet" href="style.css?v=3.5">
-  <link rel="stylesheet" href="palomar-deportivo.css?v=2">
+  <link rel="stylesheet" href="palomar-deportivo.css?v=3">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
 <style>
@@ -284,11 +284,33 @@
           <div><small>Etapa deportiva</small><b id="d-sport"></b></div>
           <div><small>Reproducción</small><b id="d-breeder"></b></div>
         </div>
+        <button type="button" class="cb-pal-entry" id="cb-pal-entry" data-cb-pal-open=""><span class="cb-pal-entry-trophy" aria-hidden="true">🏆</span><span class="cb-pal-entry-copy"><strong>Palmarés deportivo</strong><small id="cb-pal-entry-count">Consultar o añadir resultados</small></span><span class="cb-pal-entry-chevron" aria-hidden="true">›</span></button>
         <div class="cb-ficha-band">🌿 GENEALOGÍA</div>
-        <div class="parents cb-ficha-parents"><button><small>♂ PADRE</small><b id="d-father"></b></button><button><small>♀ MADRE</small><b id="d-mother"></b></button></div><button type="button" class="cb-desc-entry cb-desc-entry-approved" id="cb-desc-entry" aria-label="Descendencia: ver hijos, nietos y generaciones"><span class="cb-desc-sr">Descendencia: hijos, nietos y generaciones. <span id="cb-desc-count">Consultar crías y parejas reproductoras</span></span></button>
+        <div class="parents cb-ficha-parents"><button><small>♂ PADRE</small><b id="d-father"></b></button><button><small>♀ MADRE</small><b id="d-mother"></b></button></div><div class="cb-pal-parent-links"><button type="button" id="cb-pal-parent-father" data-cb-pal-open="" hidden>🏆 Palmarés del padre</button><button type="button" id="cb-pal-parent-mother" data-cb-pal-open="" hidden>🏆 Palmarés de la madre</button></div><button type="button" class="cb-desc-entry cb-desc-entry-approved" id="cb-desc-entry" aria-label="Descendencia: ver hijos, nietos y generaciones"><span class="cb-desc-sr">Descendencia: hijos, nietos y generaciones. <span id="cb-desc-count">Consultar crías y parejas reproductoras</span></span></button>
       </section>
     </section>
 
+
+    <section id="palmares" class="page cb-pal-page">
+      <div class="title-row"><button type="button" class="back app-back" aria-label="Volver a la ficha">‹</button><div><h2>PALMARÉS DEPORTIVO</h2><small>Resultados del ejemplar</small></div></div>
+      <div class="cb-pal-hero" id="cb-pal-identity"></div>
+      <div class="cb-pal-stats" id="cb-pal-stats"></div>
+      <div class="cb-pal-toolbar"><h3>Historial por temporadas</h3><button type="button" class="cb-pal-add" id="cb-pal-add">＋ Añadir resultado</button></div>
+      <p class="cb-deporte-notice" id="cb-pal-notice" role="status" hidden></p>
+      <div id="cb-pal-seasons"></div>
+    </section>
+    <dialog id="cb-pal-dialog" class="cb-deporte-dialog cb-pal-dialog" aria-labelledby="cb-pal-dialog-title">
+      <div class="cb-deporte-dialog-head"><h3 id="cb-pal-dialog-title">Añadir resultado</h3><button id="cb-pal-close" type="button" aria-label="Cerrar">×</button></div>
+      <form id="cb-pal-form" class="cb-deporte-form">
+        <label>Tipo de concurso<select id="cb-pal-type" required><option>Comarcal</option><option>Intercomarcal</option><option>Provincial</option><option>Autonómico</option><option>Nacional</option><option>Local</option><option>Otro</option></select></label>
+        <label>Municipio o nombre del concurso<input id="cb-pal-town" maxlength="120" required placeholder="Escribe el municipio o nombre"></label>
+        <div class="cb-pal-form-grid"><label>Temporada<input id="cb-pal-year" type="number" inputmode="numeric" min="1900" max="2100" step="1" required></label><label>Posición final<input id="cb-pal-position" type="number" inputmode="numeric" min="1" max="99999" step="1" required placeholder="Puesto"></label></div>
+        <label>Clasificado para (opcional)<select id="cb-pal-qualification"><option value="">Sin distinción añadida</option><option>Intercomarcal</option><option>Provincial</option><option>Autonómico</option><option>Nacional</option></select></label>
+        <label>Observaciones (opcionales)<textarea id="cb-pal-note" maxlength="300" rows="3" placeholder="Detalles del resultado"></textarea></label>
+        <p id="cb-pal-error" role="alert"></p>
+        <div class="cb-comp-form-actions"><button type="button" class="secondary" id="cb-pal-cancel">Cancelar</button><button type="submit" class="primary">Guardar resultado</button></div>
+      </form>
+    </dialog>
 
     <section id="descendientes" class="page cb-lineage-page">
       <div class="cb-lineage-top"><button class="back app-back" type="button" aria-label="Volver a la ficha">‹</button><div><span class="cb-lineage-kicker">MI PALOMAR / FICHA / DESCENDIENTES</span><h2>Descendientes</h2><p>Crías registradas, agrupadas por pareja reproductora.</p></div></div>
@@ -565,8 +587,8 @@
 })();
 </script>
 <script src="cria-resumen.js?v=1"></script>
-<script src="palomar-deportivo.js?v=2"></script>
-<script src="app.js?v=3.8-palomar"></script>
+<script src="palomar-deportivo.js?v=3"></script>
+<script src="app.js?v=3.9-palmares"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
 (()=>{'use strict';
@@ -625,7 +647,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0n';
+   const CURRENT='1.0o';
    const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
