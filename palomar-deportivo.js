@@ -6,7 +6,7 @@ const CBDeporte = (() => {
   const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
   const ringKey = value => norm(value).replace(/[^A-Z0-9]/g,'');
   const PELAJE=[
-    ['Azul','Blau'],['Azul Mascarado','Mascarat','Mascarado','Mascarada'],
+    ['Negro','Negre'],['Blanco','Blanc'],['Azul','Blau'],['Azul Mascarado','Mascarat','Mascarado','Mascarada'],
     ['Azul Gotado','Gotat','Gotado','Gotada'],['Ahumado','Fumat'],
     ['Gavino','Gavi','Gabino','Gavina','Gabina'],['Toscado','Toscat','Toscada'],
     ['Magaño','Moratxo','Magaña','Moracho','Moracha'],['Pinto','Pinto'],
