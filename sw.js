@@ -1,5 +1,5 @@
 // COLOMBAIRE v1.0c — actualización fiable para iOS/iPhone.
-const CACHE='colombaire-shell-v3.5.7-1.0p';
+const CACHE='colombaire-shell-v3.5.7-1.0q';
 const CORE=['./index.html','./style.css?v=3.5','./accesos-ilustrados.css?v=2','./colomboterra/acceso.css?v=2','./colomboterra/imagenes/acceso-albufera.webp','./imagenes/accesos/maps-relieve.webp','./imagenes/accesos/meteo-claros.webp','./app.js?v=3.9-palmares','./palomar-deportivo.js?v=4','./palomar-deportivo.css?v=3','./cria-resumen.js?v=1','./colombofrecuencia/index.html','./colombofrecuencia/frecuencia.css','./colombofrecuencia/frecuencia.js','./weather.js?v=0.9z','./home-weather.js?v=1.0b','./manifest.webmanifest','./version.json','./ubicacion-compartida.js?v=1','./splash-bienvenida.jpg','./cabecera-colombaire.png','./palomar.jpg','./genetica.jpg','./salud.jpg','./concursos.jpg','./guia.jpg','./calendario.jpg','./NotoSans-Regular.ttf','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png?v=2'];
 self.addEventListener('message',event=>{if(event.data&&event.data.type==='SKIP_WAITING')self.skipWaiting();});
 self.addEventListener('install',event=>{
