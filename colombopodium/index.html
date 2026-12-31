@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light"><title>Concursos · Colombaire</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#f2f4ef;color:#163c30;font:16px system-ui,-apple-system,sans-serif}.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#163c30;color:#fff}.bar a{color:#fff;text-decoration:none;padding:9px 10px;border:1px solid #ffffff50;border-radius:8px;font-size:14px;font-weight:650}.bar strong{font-size:15px;letter-spacing:.03em}.content{position:relative;display:flex;flex:1;min-height:0;justify-content:center;align-items:center;padding-bottom:env(safe-area-inset-bottom,0px)}.content iframe{border:0;width:100%;height:100%;min-height:0;display:block}.status{max-width:440px;margin:20px;padding:24px;background:white;border:1px solid #dce4dc;border-radius:16px;text-align:center;line-height:1.55}.status h1{font-size:21px;margin:0 0 8px}.status button{display:inline-block;background:#204d3d;color:white;border:0;border-radius:9px;padding:12px 18px;font:inherit;font-weight:650;cursor:pointer}.status button[hidden]{display:none}
+</style></head>
+<body><header class="bar"><a href="../index.html">Volver a Colombaire</a><strong>CONCURSOS</strong><a href="../index.html?vista=mis-concursos">Mis concursos</a></header><main class="content" id="content"><section class="status" id="status" aria-live="polite"><h1>ColomboPodium</h1><p id="msg">Comprobando tu cuenta de Colombaire…</p><button id="retry" hidden>Volver a intentar</button></section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+(async()=>{
+ const GATEWAY="https://colombaire-acceso-deportivo.endearingbunting32.chatgpt.site";
+ const URL_SB='https://mjbamwhnalljvmnogqzi.supabase.co', KEY_SB='sb_publishable_pLmcbeWD6LGbT1MC2bUMxw_8Ng80tY6';
+ const allowed=new Set(['/api/competitions','/api/archive/map','/api/archive/contest','/api/archive/contests','/api/archive/detail','/api/archive/search','/api/archive/coverage']);
+ const content=document.querySelector('#content'), status=document.querySelector('#status'), message=document.querySelector('#msg'), retry=document.querySelector('#retry');
+ let frame=null, port=null, closed=false, client=null;
+ function stop(msg){closed=true;port?.close();port=null;frame?.remove();frame=null;status.hidden=false;message.textContent=msg;retry.hidden=false}
+ retry.addEventListener('click',()=>location.reload());
+ async function gateway(path){
+   const {data,error}=await client.auth.getSession();
+   const token=data?.session?.access_token;
+   if(error||!token){const e=new Error('Inicia sesión en Mi cuenta de Colombaire y vuelve a Concursos.');e.code=401;throw e}
+   const r=await fetch(GATEWAY+path,{method:'GET',headers:{'X-Colombaire-Session':token},cache:'no-store',credentials:'omit',redirect:'error'});
+   if(r.status===401||r.status===403){const e=new Error(r.status===403?'Esta cuenta no está autorizada para la prueba privada de ColomboPodium.':'Tu sesión de Colombaire ha caducado. Vuelve a iniciar sesión.');e.code=r.status;throw e}
+   if(!r.ok)throw new Error('El archivo deportivo no está disponible en este momento.');
+   return r
+ }
+ // No session credential or private page is written to browser storage. The
+ // isolated frame receives only results, never the existing Supabase token.
+ function frameBridge(){
+   const saved=new Map();window.__podiumLocal={getItem:k=>saved.has(k)?saved.get(k):null,setItem:(k,v)=>saved.set(k,String(v)),removeItem:k=>saved.delete(k),clear:()=>saved.clear()};
+   let resolveChannel;const ready=new Promise(r=>resolveChannel=r);let seq=0;const awaiting=new Map();
+   window.addEventListener('message',function init(e){
+     if(e.source!==parent||e.origin!=='https://rubenillo-colombaire.github.io'||e.data?.type!=='podium-init'||!e.ports[0])return;
+     window.removeEventListener('message',init);const p=e.ports[0];p.onmessage=ev=>{const x=ev.data;const a=awaiting.get(x?.id);if(!a)return;awaiting.delete(x.id);clearTimeout(a.timer);a.resolve(new Response(x.body||'',{status:x.status,headers:{'Content-Type':'application/json; charset=utf-8'}}))};resolveChannel(p)
+   });
+   window.fetch=async (input,opts={})=>{
+     const u=new URL(typeof input==='string'?input:input.url,'https://rubenillo-colombaire.github.io');
+     if(u.origin!=='https://rubenillo-colombaire.github.io'||!u.pathname.startsWith('/api/')||(opts.method&&opts.method!=='GET'))throw Error('Ruta no permitida');
+     const p=await Promise.race([ready,new Promise((_,j)=>setTimeout(()=>j(Error('No se pudo conectar')),15000))]);
+     const id=++seq;return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{awaiting.delete(id);reject(Error('Tiempo de espera agotado'))},45000);awaiting.set(id,{resolve,reject,timer});p.postMessage({id,path:u.pathname+u.search})})
+   };
+ }
+ function dataUrl(blob){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})}
+ try{
+   if(!window.supabase?.createClient)throw Error('No se pudo conectar con tu cuenta. Comprueba Internet.');
+   client=window.supabase.createClient(URL_SB,KEY_SB,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+   const {data,error}=await client.auth.getUser();
+   if(error||!data?.user)throw Error('Inicia sesión en Mi cuenta de Colombaire y vuelve a Concursos.');
+   const userId=data.user.id;
+   const page=await gateway('/page');let html=await page.text();
+   if(!html.includes('ColomboPodium')||!html.includes('</head>')||!html.includes('<body>'))throw Error('No se pudo cargar ColomboPodium.');
+   try{const img=await gateway('/hero.webp');html=html.replaceAll("/hero.webp",await dataUrl(await img.blob()))}catch(e){if(e.code)throw e;html=html.replaceAll("/hero.webp","")}
+   html=html.replace(/\blocalStorage\b/g,'__podiumLocal');
+   html=html.replace('</head>','<script>('+frameBridge.toString()+')();<'+ '/script></head>');
+   frame=document.createElement('iframe');frame.title='ColomboPodium · archivo deportivo';frame.setAttribute('sandbox','allow-scripts allow-downloads allow-popups allow-popups-to-escape-sandbox');frame.referrerPolicy='no-referrer';
+   frame.addEventListener('load',()=>{
+     if(closed)return;
+     const channel=new MessageChannel();port=channel.port1;
+     port.onmessage=async e=>{
+       const {id,path}=e.data||{};
+       if(closed||!Number.isSafeInteger(id)||typeof path!=='string'||path.length>4000)return;
+       const u=new URL(path,'https://rubenillo-colombaire.github.io');
+       if(u.origin!=='https://rubenillo-colombaire.github.io'||!allowed.has(u.pathname)){port?.postMessage({id,status:403,body:'{}'});return}
+       try{const r=await gateway(u.pathname+u.search);const body=await r.text();port?.postMessage({id,status:200,body})}
+       catch(err){if(err.code===401||err.code===403){stop(err.message);return}port?.postMessage({id,status:502,body:'{}'})}
+     };
+     frame.contentWindow.postMessage({type:'podium-init'},'*',[channel.port2]);status.hidden=true;
+   },{once:true});
+   frame.srcdoc=html;content.append(frame);
+   client.auth.onAuthStateChange((_event,session)=>{if(!session||session.user?.id!==userId)stop('La sesión de Colombaire se ha cerrado. Vuelve a iniciar sesión.')});
+   window.addEventListener('pagehide',()=>{closed=true;port?.close();frame?.remove()});
+   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ }catch(e){stop(e.message||'No se pudo abrir ColomboPodium.')}
+})();
+</script></body></html>
