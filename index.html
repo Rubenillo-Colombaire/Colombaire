@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=3.6-editar-parejas">
+  <link rel="stylesheet" href="style.css?v=3.7-agenda-cria">
   <link rel="stylesheet" href="palomar-deportivo.css?v=3">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
@@ -237,10 +237,11 @@
       <div class="today" id="cb-home-today">
         <button type="button" data-go="cria"><span aria-hidden="true">🕊️</span><b data-loft-count="pairs">0</b><small>Parejas criando</small></button>
         <button type="button" data-go="cria"><span aria-hidden="true">🥚</span><b data-loft-count="eggs">0</b><small>Huevos registrados</small></button>
-        <button type="button" data-go="cria"><span aria-hidden="true">⏳</span><b data-loft-count="hatch">0</b><small>Huevos próximos a eclosionar</small></button>
+        <button type="button" data-go="cria"><span aria-hidden="true">⏳</span><b data-loft-count="hatch">0</b><small>Eclosiones por revisar</small></button>
         <button type="button" data-go="cria"><span aria-hidden="true">🐣</span><b data-loft-count="chicks">0</b><small>Nacimientos registrados</small></button>
         <button type="button" data-go="cria"><span aria-hidden="true">💍</span><b data-loft-count="ring">0</b><small>Pichones pendientes de anillar</small></button>
       </div>
+      <button type="button" class="cb-breed-agenda-access" data-go="breedingAgenda"><span class="cb-agenda-access-icon">📅</span><span><b>Agenda de cría</b><small id="cb-home-agenda-summary">Próximas tareas de tu palomar</small></span><strong aria-hidden="true">›</strong></button>
       <section id="cb-home-breeding-alerts" class="panel cb-home-panel" aria-label="Avisos de cría" hidden>
         <h3 class="cb-panel-heading">Avisos de cría</h3>
         <div class="cb-loft-lines" id="cb-home-breeding-items"></div>
@@ -395,15 +396,25 @@
         <button class="selected">CRÍA</button>
       </div>
       <div class="stats"><div><b id="pairCount">0</b><small>Parejas activas</small></div><div><b id="eggCount">0</b><small>Huevos</small></div><div><b id="chickCount">0</b><small>Pichones</small></div></div>
+      <button type="button" class="cb-breed-agenda-access" data-go="breedingAgenda"><span class="cb-agenda-access-icon">📅</span><span><b>Calendario y tareas de cría</b><small id="cb-cria-agenda-summary">Puesta · eclosión · anillado · destete</small></span><strong aria-hidden="true">›</strong></button>
       <h3>AVISOS DE CRÍA</h3>
-      <div id="breedingAlerts"></div>
+      <div id="breedingAlerts" class="cb-agenda-alert-list"></div>
       <div class="cb-breed-section-head"><div><h3>PAREJAS REPRODUCTORAS</h3><small id="cb-reproductoras-count"></small></div><button type="button" class="secondary" id="addBreederPair">＋ Pareja</button></div>
       <div id="pairList"></div>
       <div id="noPairs" class="empty-state"><span>🕊️</span><b>Aún no hay parejas reproductoras</b><small>Selecciona palomos de Mi Palomar o introduce sus datos manualmente.</small></div>
       <div class="cb-breed-section-head cb-nurse-section-head"><div><h3>🥚 NODRIZAS</h3><small id="cb-nodrizas-count"></small></div><button type="button" class="secondary" id="addNursePair">＋ Nodriza</button></div>
+      <div id="cb-nurse-availability" class="cb-nurse-availability" hidden><div><b id="cb-nurse-free">0</b><small>Disponibles</small></div><div><b id="cb-nurse-busy">0</b><small>Ocupadas</small></div><div><b id="cb-nurse-rest">0</b><small>No disponibles</small></div></div>
       <div id="nursePairList"></div>
       <div id="noNurses" class="cb-breed-empty"><b>Sin parejas nodrizas</b><small>Registra las parejas que incubarán las puestas de tus reproductores.</small></div>
       <details id="finishedPairSection" class="cb-finished-pairs" hidden><summary>Parejas finalizadas <span id="finishedPairCount"></span></summary><div id="finishedPairList"></div></details>
+    </section>
+
+    <section id="breedingAgenda" class="page">
+      <div class="title-row"><button type="button" class="back app-back" data-go="cria">‹</button><div><h2>AGENDA DE CRÍA</h2><small id="cb-agenda-date"></small></div></div>
+      <div class="cb-agenda-metrics"><div><b id="cb-agenda-lay">0</b><small>Primeras puestas</small></div><div><b id="cb-agenda-hatch">0</b><small>Eclosiones</small></div><div><b id="cb-agenda-ring">0</b><small>Anillados</small></div><div><b id="cb-agenda-wean">0</b><small>Destetes</small></div></div>
+      <label class="cb-agenda-filter">Ver tareas <select id="cb-agenda-filter"><option value="all">Todas</option><option value="lay">Primera puesta</option><option value="hatch">Eclosión</option><option value="ring">Anillado</option><option value="wean">Destete</option></select></label>
+      <div id="cb-agenda-list"></div>
+      <p class="cb-pair-hint">Previsiones: primera puesta a los 7 días; eclosión a los 18 días de cada huevo; anillado según tus ajustes; destete a partir del día 35. Registra cada resultado real para completar las tareas.</p>
     </section>
 
     <section id="pairForm" class="page">
@@ -445,8 +456,10 @@
       <div id="pairParents" class="pair"></div><div class="cb-pair-edit-bar"><button type="button" class="secondary" id="editPairBtn">✎ Editar pareja</button></div><div id="pairReplacementNote" class="cb-pair-edit-note" hidden></div>
       <div class="cb-pair-detail-state" id="pairDetailState"><label><span>Estado de la pareja</span><select id="pairDetailStatus"><option>Activa</option><option>Descanso</option></select></label></div>
       <div class="pair-actions"><button id="newClutchBtn2" class="primary">🥚 Registrar puesta</button><button id="finishPairBtn" class="secondary">Finalizar pareja</button></div>
+      <section class="cb-pair-agenda"><h3>📅 CALENDARIO DE ESTA PAREJA</h3><div id="cb-pair-agenda-list"></div></section>
       <div id="pairReproContent"><h3>HISTORIAL DE PUESTAS</h3><div id="clutchList"></div><h3>PICHONES DE ESTA PAREJA</h3><div id="pairChicks"></div></div>
       <div id="pairNurseContent" hidden>
+        <div id="cb-nurse-detail-state" class="cb-nurse-state-card"></div>
         <div class="cb-nurse-summary"><div><strong id="nurseEggCount">0</strong><small>Huevos recibidos</small></div><div><strong id="nursePendingCount">0</strong><small>Pendientes potenciales</small></div><div><strong id="nurseBirthCount">0</strong><small>Pichones nacidos</small></div></div>
         <h3>PUESTAS RECIBIDAS</h3><p class="cb-pair-hint">Estas puestas permanecen vinculadas a sus progenitores biológicos. Pulsa una para consultar sus huevos o registrar un nacimiento.</p><div id="nurseReceivedList"></div>
       </div>
@@ -487,6 +500,7 @@
         <p id="clutchFosterMessage" class="cb-pair-hint" role="status"></p><div id="clutchFosterHistory"></div>
       </section>
       <h3>HUEVOS</h3><div id="eggList"></div>
+      <div id="cb-incubation-control" class="cb-foster-card"><h3>Estado de incubación</h3><p id="cb-incubation-status"></p><button type="button" class="secondary" id="cb-incubation-toggle">Cerrar incubación</button><small>Úsalo cuando ya no queden huevos que incubar. No cambia la fecundación ni los nacimientos registrados.</small></div>
       <div class="pair-actions"><button id="registerBirthBtn" class="primary">🐣 Registrar nacimiento</button></div>
     </section>
 
@@ -512,6 +526,8 @@
       <div class="title-row"><button class="back app-back" data-go="pairDetail">‹</button><div><h2>PICHÓN</h2><small id="chickDetailSub">Seguimiento de cría</small></div></div>
       <div id="chickStatusCard" class="detail-card"></div>
       <div id="ringingAlertBox"></div>
+      <section id="cb-weaning-card" class="cb-foster-card"><h3>🐣 DESTETE</h3><p id="cb-weaning-status"></p><div id="cb-weaning-form"><label>Fecha real del destete <input type="date" id="cb-weaning-date"></label><button type="button" class="primary" id="cb-weaning-save">Registrar destete</button></div><button type="button" class="secondary" id="cb-weaning-undo" hidden>Anular registro de destete</button><p class="cb-pair-hint" id="cb-weaning-message" role="status"></p></section>
+
       <div class="pair-actions"><button id="ringChickBtn" class="primary">💍 Registrar anilla</button><button id="openChickPigeonBtn" class="secondary">Ver ficha en Mi Palomar</button></div>
     </section>
 
@@ -655,9 +671,9 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&closed)splash.remove();});
 })();
 </script>
-<script src="cria-resumen.js?v=3"></script>
+<script src="cria-resumen.js?v=4"></script>
 <script src="palomar-deportivo.js?v=4"></script>
-<script src="app.js?v=4.1-editar-parejas"></script>
+<script src="app.js?v=4.2-agenda-cria"></script>
 <script>if(new URLSearchParams(location.search).get("vista")==="mis-concursos"){go("concursos",{replace:true});history.replaceState(null,"",location.pathname);}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
@@ -752,7 +768,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0t';
+   const CURRENT='1.0u';
    const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
