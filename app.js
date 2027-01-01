@@ -78,7 +78,7 @@ function render(list=CBDeporte.filteredPigeons()){
  });
  CBDeporte.updateCount();
 }
-function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-color").textContent=CBDeporte.colorLabel(p.color);$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);CBDeporte.renderProfile(p);go("ficha")}
+function openPigeon(id){currentId=id;const p=byId(id);if(!p)return;$("#f-name").textContent=displayPigeonName(p);$("#f-ring").textContent=p.ring||"Sin anilla";["ring","owner","sex"].forEach(k=>$("#d-"+k).textContent=p[k]||"Sin registrar");$("#d-color").textContent=CBDeporte.colorLabel(p.color);$("#d-birth").textContent=fmtDate(p.birth);$("#d-father").textContent=parentDisplay(p,"father");$("#d-mother").textContent=parentDisplay(p,"mother");const status=document.getElementById('d-status');status.textContent=p.status||'Activo';status.className='status-pill '+cbStatusClass(p.status);document.getElementById('d-sport').textContent=p.sport||'Sin indicar';document.getElementById('d-breeder').textContent=p.breeder||'Sin indicar';cbRenderDesc(p);const fosterBox=$("#cb-ficha-foster");fosterBox.hidden=!p.fosterPairId;fosterBox.textContent=p.fosterPairId?"🥚 Nodriza: "+(p.fosterPairLabel||fosterLabel(p.fosterPairId)):"";CBDeporte.renderProfile(p);go("ficha")}
 
 // DESCENDENCIA: los vínculos confirmados dependen exclusivamente de IDs.
 function cbRenderDesc(parent){
@@ -215,12 +215,8 @@ function renderHomeBreeding() {
  const count = totals.hatch + totals.ring;
  $("#cb-home-alert-count").textContent = count === 1 ? "1 aviso de cría" : `${count} avisos de cría`;
 
- const pairName = pair => [byId(pair.maleId), byId(pair.femaleId)]
-  .map((bird, index) => bird ? displayPigeonName(bird) : index === 0 ? "Macho" : "Hembra").join(" × ");
- const visitClutch = (pair, clutch) => {
-  currentPairId = pair.id;
-  openClutch(clutch.id);
- };
+ const pairName = pair => breedingPairLabel(pair,pigeons);
+ const visitClutch = (pair, clutch) => openBreedingPath(pair.id,clutch.id);
  const line = (label, detail, action) => {
   const button = document.createElement("button");
   const name = document.createElement("strong");
@@ -237,7 +233,7 @@ function renderHomeBreeding() {
  warnings.hidden = count === 0;
  $("#cb-home-breeding-items").replaceChildren(
   ...summary.hatching.map(({pair, clutch, eggNumber, date}) => line(
-   `Eclosión orientativa · Huevo ${eggNumber}`, `${fmtDate(date)} · ${pairName(pair)}`,
+   `Eclosión orientativa · Huevo ${eggNumber}`, `${fmtDate(date)} · ${pairName(pair)}${clutch.fosterPairId?" · Incuba: "+fosterLabel(clutch.fosterPairId):""}`,
    () => visitClutch(pair, clutch))),
   ...summary.ringing.map(({bird, age, urgent}) => line(
    urgent ? "Anillado urgente" : "Pendiente de anillar", `${displayPigeonName(bird)} · día ${age}`,
@@ -248,7 +244,7 @@ function renderHomeBreeding() {
  activity.replaceChildren(...summary.recent.slice(0, 8).map(event => {
   const date = fmtDate(event.date);
   if (event.type === "pair") return line("Pareja registrada", `${date} · ${pairName(event.pair)}`,
-   () => openPair(event.pair.id));
+   () => openBreedingPath(event.pair.id));
   if (event.type === "egg") return line(`Huevo ${event.eggNumber} registrado`, `${date} · ${pairName(event.pair)}`,
    () => visitClutch(event.pair, event.clutch));
   return line(event.type === "birth" ? "Nacimiento registrado" : "Anillado registrado",
@@ -262,49 +258,203 @@ function renderHomeBreeding() {
  }
 }
 
+function breedingParentsMarkup(p){
+ const firstSex=p.firstSex==="Hembra"?"♀ HEMBRA 1":"♂ MACHO", secondSex=p.firstSex==="Hembra"?"♀ HEMBRA 2":"♀ HEMBRA";
+ const member=(side,label)=>{
+  const bird=breedingMember(p,side,pigeons);
+  return `<div><small>${label}</small><b>${cbEscape(breedingMemberLabel(bird,"Sin registrar"))}</b><small>${cbEscape([bird?.ring,bird?.color].filter(Boolean).join(" · "))}</small></div>`;
+ };
+ return member("male",firstSex)+"<strong>×</strong>"+member("female",secondSex);
+}
+function fosterLabel(id){return id?breedingPairLabel(pairById(id),pigeons):"Padres biológicos";}
 function renderBreeding(){
  const active=pairs.filter(p=>p.status!=="Finalizada");
- $("#pairCount").textContent=active.length;
- const summary = breedingOverview(pairs, pigeons, breedingSettings);
- $("#eggCount").textContent = summary.eggs;
- $("#chickCount").textContent = summary.chicks.length;
- const due = summary.ringing;
- const soon = summary.hatching;
+ const repro=active.filter(p=>!breedingIsFoster(p)), nurses=active.filter(breedingIsFoster), finished=pairs.filter(p=>p.status==="Finalizada");
+ const summary=breedingOverview(pairs,pigeons,breedingSettings);
+ $("#pairCount").textContent=summary.activePairs.length;
+ $("#eggCount").textContent=summary.eggs;
+ $("#chickCount").textContent=summary.chicks.length;
+ const due=summary.ringing, soon=summary.hatching;
  let alerts="";
  if(due.length){const critical=due.filter(alert=>alert.urgent).length;alerts+=`<div class="alert urgent"><b>💍 ${due.length} pichón${due.length>1?"es":""} pendiente${due.length>1?"s":""} de anillar</b><small>${critical?`⚠️ ${critical} en día ${breedingSettings.ringCriticalDay} o superior · `:""}Aviso configurado desde día ${breedingSettings.ringStartDay}</small></div>`;}
  if(soon.length)alerts+=`<div class="alert"><b>🥚 ${soon.length} huevo${soon.length>1?"s":""} próximo${soon.length>1?"s":""} a eclosionar</b><small>Según fecha orientativa de incubación</small></div>`;
  $("#breedingAlerts").innerHTML=alerts||'<div class="alert-ok">Sin avisos pendientes de cría.</div>';
- $("#noPairs").style.display=active.length?"none":"block";
- $("#pairList").innerHTML=active.map(p=>{const m=byId(p.maleId),f=byId(p.femaleId);return`<div class="breeding-pair" data-pair="${p.id}"><div class="pair-head"><div><small>♂ MACHO</small><b>${m?.name||"No disponible"}</b><small>${m?.color||""}</small></div><strong>×</strong><div><small>♀ HEMBRA</small><b>${f?.name||"No disponible"}</b><small>${f?.color||""}</small></div></div><div class="pair-meta">${(p.clutches||[]).length} puesta(s) registrada(s) · ${p.status}</div></div>`}).join("");
- document.querySelectorAll("[data-pair]").forEach(x=>x.onclick=()=>openPair(x.dataset.pair));
+ const card=p=>{
+  const nurse=breedingIsFoster(p), counts=nurse?breedingFosterCounts(breedingFosterAssignments(pairs,p.id)):null;
+  const meta=nurse?`${counts.eggs} huevos recibidos · ${counts.pending} pendientes potenciales`:`${(p.clutches||[]).length} puesta(s) registrada(s)`;
+  return `<div class="breeding-pair ${nurse?"cb-nurse-pair":""}" data-pair="${cbEscape(p.id)}" tabindex="0" role="button"><div class="cb-breed-card-label">${p.reference?`<b>${cbEscape(p.reference)}</b>`:""}${nurse?'<span class="cb-nurse-tag">Nodriza</span>':""}</div><div class="pair-head">${breedingParentsMarkup(p)}</div><div class="pair-meta">${meta} · ${cbEscape(p.status||"Activa")}</div></div>`;
+ };
+ $("#cb-reproductoras-count").textContent=`${repro.length} registradas`;
+ $("#cb-nodrizas-count").textContent=`${nurses.length} registradas`;
+ $("#noPairs").hidden=!!repro.length;$("#noNurses").hidden=!!nurses.length;
+ $("#pairList").innerHTML=repro.map(card).join("");
+ $("#nursePairList").innerHTML=nurses.map(card).join("");
+ $("#finishedPairSection").hidden=!finished.length;$("#finishedPairCount").textContent=finished.length;
+ $("#finishedPairList").innerHTML=finished.map(card).join("");
+ document.querySelectorAll("[data-pair]").forEach(x=>{x.onclick=()=>openPair(x.dataset.pair);x.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();x.click();}}});
 }
-function openPairForm(){
- const m=$("#pairMale"),f=$("#pairFemale");m.innerHTML='<option value="">Seleccionar macho</option>';f.innerHTML='<option value="">Seleccionar hembra</option>';
- pigeons.filter(p=>p.sex==="Macho"&&(p.status||"Activo")==="Activo").forEach(p=>m.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)));
- pigeons.filter(p=>p.sex==="Hembra"&&(p.status||"Activo")==="Activo").forEach(p=>f.add(new Option(`${displayPigeonName(p)} · ${p.ring||"sin anilla"}`,p.id)));
- $("#pairDate").value=localDateKey();go("pairForm");
+let pairModes={Male:"loft",Female:"loft"};
+function setPairMode(slot,mode){
+ pairModes[slot]=mode;
+ const loft=mode==="loft";
+ $(`#pair${slot}Loft`).hidden=!loft;$(`#pair${slot}Manual`).hidden=loft;
+ $(`#pair${slot}`).disabled=!loft;$(`#pair${slot}`).required=loft;
+ for(const suffix of ["Name","Ring"])$(`#pair${slot}${suffix}`).disabled=loft;
+ document.querySelectorAll(`[data-pair-source^="${slot}:"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.pairSource===slot+":"+mode)));
+ $("#pairFormError").hidden=true;
 }
-$("#addPair").onclick=openPairForm;
-$("#newPairForm").addEventListener("submit",e=>{e.preventDefault();const maleId=$("#pairMale").value,femaleId=$("#pairFemale").value;if(!maleId||!femaleId)return;pairs.unshift({id:makeId("pair"),maleId,femaleId,date:$("#pairDate").value,status:$("#pairStatus").value,clutches:[]});save();renderBreeding();go("cria")});
-function openPair(id){currentPairId=id;const p=pairById(id),m=byId(p.maleId),f=byId(p.femaleId);$("#pairTitle").textContent=`${m?.name||"Macho"} × ${f?.name||"Hembra"}`;$("#pairSubtitle").textContent=`Desde ${fmtDate(p.date)} · ${p.status}`;$("#pairParents").innerHTML=`<div><small>♂ MACHO</small><b>${m?.name||""}</b><small>${m?.ring||""} · ${m?.color||""}</small></div><strong>×</strong><div><small>♀ HEMBRA</small><b>${f?.name||""}</b><small>${f?.ring||""} · ${f?.color||""}</small></div>`;renderPairDetail();go("pairDetail")}
-function renderPairDetail(){const p=pairById(currentPairId);$("#clutchList").innerHTML=(p.clutches||[]).map((c,i)=>{const eggs=clutchEggs(c);const present=eggs.filter(e=>e.date);const due=present.map(incubationDue).filter(Boolean).sort()[0];return`<div class="clutch-card" data-clutch="${c.id}"><b>Puesta ${i+1} · ${present.length} huevo(s)</b><small>${present.map((e,j)=>`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`).join(" · ")}</small>${due?`<small>Eclosión orientativa: ${fmtDate(due)}</small>`:""}</div>`}).join("")||'<div class="alert-ok">Aún no hay puestas registradas.</div>';document.querySelectorAll("[data-clutch]").forEach(x=>x.onclick=()=>openClutch(x.dataset.clutch));const chicks=pigeons.filter(x=>x.sourcePairId===p.id);$("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${c.id}"><b>${c.name||"Pichón"} · ${c.ring||"Sin anilla"}</b><small>Nacido ${fmtDate(c.birth)} · ${c.sex}</small></div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';document.querySelectorAll("[data-chick]").forEach(x=>x.onclick=()=>openChick(x.dataset.chick))}
-function openClutchForm(){const p=pairById(currentPairId),m=byId(p.maleId),f=byId(p.femaleId);$("#clutchPairName").textContent=`${m?.name} × ${f?.name}`;$("#egg1Date").value=localDateKey();$("#egg2Date").value="";$("#egg1Fert").value="Pendiente";$("#egg2Fert").value="Pendiente";updatePrediction();go("clutchForm")}
+function firstPairSex(){return $("#pairKind").value==="nodriza"&&$("#pairComposition").value==="two-females"?"Hembra":"Macho";}
+function fillPairChoices(){
+ const nurse=$("#pairKind").value==="nodriza";
+ $("#pairCompositionWrap").hidden=!nurse;
+ if(!nurse)$("#pairComposition").value="mixed";
+ const firstSex=firstPairSex();
+ $("#pairMaleLabel").textContent=firstSex==="Hembra"?"♀ Hembra 1":"♂ Macho";
+ $("#pairFemaleLabel").textContent=firstSex==="Hembra"?"♀ Hembra 2":"♀ Hembra";
+ for(const [slot,sex] of [["Male",firstSex],["Female","Hembra"]]){
+  const select=$(`#pair${slot}`), old=select.value;
+  select.replaceChildren(new Option(`Seleccionar ${sex.toLowerCase()}`,""));
+  pigeons.filter(b=>b.sex===sex&&(b.status||"Activo")==="Activo").forEach(b=>select.add(new Option(breedingMemberLabel(b,"Sin nombre",true),b.id)));
+  if(Array.from(select.options).some(o=>o.value===old))select.value=old;
+ }
+}
+function openPairForm(kind="reproductora"){
+ $("#newPairForm").reset();$("#pairKind").value=kind;$("#pairComposition").value="mixed";$("#pairDate").value=localDateKey();$("#pairStatus").value="Activa";
+ fillPairChoices();
+ for(const slot of ["Male","Female"]){$(`#pair${slot}`).value="";setPairMode(slot,kind==="nodriza"?"manual":"loft");}
+ go("pairForm");
+}
+$("#addPair").onclick=()=>openPairForm();$("#addBreederPair").onclick=()=>openPairForm();$("#addNursePair").onclick=()=>openPairForm("nodriza");
+$("#pairKind").onchange=fillPairChoices;$("#pairComposition").onchange=fillPairChoices;
+document.querySelectorAll("[data-pair-source]").forEach(b=>b.onclick=()=>setPairMode(...b.dataset.pairSource.split(":")));
+function readPairMember(slot,sex){
+ if(pairModes[slot]==="loft"){
+  const b=byId($(`#pair${slot}`).value);
+  if(!b||b.sex!==sex||(b.status||"Activo")!=="Activo")throw Error("Selecciona un ejemplar de Mi Palomar.");
+  return {id:b.id,manual:null,snapshot:{name:b.name||"",ring:b.ring||"",sex:b.sex,color:b.color||"",owner:b.owner||""}};
+ }
+ const name=$(`#pair${slot}Name`).value.trim(),ring=$(`#pair${slot}Ring`).value.trim();
+ if(!name&&!ring)throw Error("Indica el nombre o la anilla de ambos ejemplares.");
+ return {id:"",manual:{name,ring,sex},snapshot:null};
+}
+$("#newPairForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ try{
+  const kind=$("#pairKind").value,firstSex=firstPairSex(),male=readPairMember("Male",firstSex),female=readPairMember("Female","Hembra");
+  const normalize=r=>String(r||"").toUpperCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const a=normalize((male.manual||male.snapshot).ring),b=normalize((female.manual||female.snapshot).ring);
+  if((male.id&&male.id===female.id)||(a&&a===b))throw Error("Los dos ejemplares deben ser distintos.");
+  pairs.unshift({id:makeId("pair"),kind,firstSex,reference:$("#pairReference").value.trim(),maleId:male.id,femaleId:female.id,maleManual:male.manual,femaleManual:female.manual,maleSnapshot:male.snapshot,femaleSnapshot:female.snapshot,date:$("#pairDate").value,status:$("#pairStatus").value,clutches:[]});
+  save();renderBreeding();goBack();
+ }catch(err){$("#pairFormError").textContent=err.message;$("#pairFormError").hidden=false;}
+});
+function openBreedingPath(id,clutchId=""){
+ if(!pairById(id))return;
+ navigationHistory=["inicio"];showPage("cria");openPair(id);if(clutchId)openClutch(clutchId);
+}
+function openPair(id){
+ const p=pairById(id);if(!p)return;
+ currentPairId=id;renderPairDetail();go("pairDetail");
+}
+function renderPairDetail(){
+ const p=pairById(currentPairId);if(!p)return;
+ const nurse=breedingIsFoster(p),finished=p.status==="Finalizada";
+ $("#pairTitle").textContent=p.reference||breedingPairLabel(p,pigeons,false);
+ $("#pairSubtitle").textContent=`${nurse?"Nodriza":"Reproductora"} · Desde ${fmtDate(p.date)} · ${p.status||"Activa"}`;
+ $("#pairParents").innerHTML=breedingParentsMarkup(p);
+ $("#pairDetailState").hidden=finished;$("#pairDetailStatus").value=p.status==="Descanso"?"Descanso":"Activa";
+ $("#newClutchBtn").hidden=nurse||finished;$("#newClutchBtn2").hidden=nurse||finished;$("#finishPairBtn").hidden=finished;
+ $("#pairReproContent").hidden=nurse;$("#pairNurseContent").hidden=!nurse;
+ if(nurse){
+  const received=breedingFosterAssignments(pairs,p.id), counts=breedingFosterCounts(received);
+  $("#nurseEggCount").textContent=counts.eggs;$("#nursePendingCount").textContent=counts.pending;$("#nurseBirthCount").textContent=counts.births;
+  $("#nurseReceivedList").innerHTML=received.map(({pair,clutch,index})=>`<button type="button" class="clutch-card cb-nurse-clutch" data-nurse-source="${cbEscape(pair.id)}" data-nurse-clutch="${cbEscape(clutch.id)}"><b>${cbEscape(breedingPairLabel(pair,pigeons))}</b><small>Puesta ${index+1} · ${cbEscape(fmtDate(clutch.date))} · ${breedingFosterCounts([{clutch}]).eggs} huevos · ${Number(clutch.births)||0} nacimientos</small><span>Ver puesta ›</span></button>`).join("")||'<div class="alert-ok">Todavía no tiene puestas asignadas.</div>';
+  $("#nurseReceivedList").querySelectorAll("[data-nurse-source]").forEach(b=>b.onclick=()=>openBreedingPath(b.dataset.nurseSource,b.dataset.nurseClutch));
+  return;
+ }
+ $("#clutchList").innerHTML=(p.clutches||[]).map((c,i)=>{
+  const present=clutchEggs(c).filter(e=>e.date),due=present.map(incubationDue).filter(Boolean).sort()[0];
+  return `<div class="clutch-card" data-clutch="${cbEscape(c.id)}"><b>Puesta ${i+1} · ${breedingFosterCounts([{clutch:c}]).eggs} huevo(s)</b><small>${present.map((e,j)=>cbEscape(`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`)).join(" · ")}</small>${due?`<small>Eclosión orientativa: ${cbEscape(fmtDate(due))}</small>`:""}${c.fosterPairId?`<small class="cb-foster-line">🥚 Incuba: ${cbEscape(fosterLabel(c.fosterPairId))}</small>`:""}</div>`;
+ }).join("")||'<div class="alert-ok">Aún no hay puestas registradas.</div>';
+ $("#clutchList").querySelectorAll("[data-clutch]").forEach(x=>x.onclick=()=>openClutch(x.dataset.clutch));
+ const chicks=pigeons.filter(x=>x.sourcePairId===p.id);
+ $("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${cbEscape(c.id)}"><b>${cbEscape(c.name||"Pichón")} · ${cbEscape(c.ring||"Sin anilla")}</b><small>Nacido ${cbEscape(fmtDate(c.birth))} · ${cbEscape(c.sex||"")}</small>${c.fosterPairId?`<small class="cb-foster-line">Nodriza: ${cbEscape(c.fosterPairLabel||fosterLabel(c.fosterPairId))}</small>`:""}</div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';
+ $("#pairChicks").querySelectorAll("[data-chick]").forEach(x=>x.onclick=()=>openChick(x.dataset.chick));
+}
+$("#pairDetailStatus").onchange=()=>{const p=pairById(currentPairId);if(!p||p.status==="Finalizada")return;p.status=$("#pairDetailStatus").value;save();renderBreeding();renderPairDetail();};
+function fillFosterSelect(select,source,current=""){
+ const active=breedingActiveFosters(pairs,source.id);
+ select.replaceChildren(new Option("Con los padres biológicos",""));
+ active.forEach(n=>select.add(new Option(breedingPairLabel(n,pigeons),n.id)));
+ if(current&&!active.some(n=>n.id===current)){const n=pairById(current);select.add(new Option(fosterLabel(current)+" · "+(n?.status||"No disponible"),current));}
+ select.value=current||"";
+}
+function openClutchForm(){
+ const p=pairById(currentPairId);if(!p||breedingIsFoster(p)||p.status==="Finalizada")return;
+ $("#clutchPairName").textContent=breedingPairLabel(p,pigeons);$("#egg1Date").value=localDateKey();$("#egg2Date").value="";$("#egg1Fert").value="Pendiente";$("#egg2Fert").value="Pendiente";
+ fillFosterSelect($("#clutchFoster"),p);updatePrediction();go("clutchForm");
+}
 $("#newClutchBtn").onclick=openClutchForm;$("#newClutchBtn2").onclick=openClutchForm;
-function updatePrediction() {
- const dates = [1,2].map(n=>incubationDue({date:$(`#egg${n}Date`).value,fert:$(`#egg${n}Fert`).value})).filter(Boolean);
- $("#hatchPrediction").textContent = dates.length
-  ? "Eclosión orientativa · " + dates.map(fmtDate).join(" y ")
-  : "Registra un huevo para ver su fecha orientativa de eclosión.";
+function updatePrediction(){
+ const dates=[1,2].map(n=>incubationDue({date:$(`#egg${n}Date`).value,fert:$(`#egg${n}Fert`).value})).filter(Boolean);
+ $("#hatchPrediction").textContent=dates.length?"Eclosión orientativa · "+dates.map(fmtDate).join(" y "):"Registra un huevo para ver su fecha orientativa de eclosión.";
 }
-for (const field of ["#egg1Date","#egg2Date","#egg1Fert","#egg2Fert"]) {
- $(field).addEventListener("change", updatePrediction);
+for(const field of ["#egg1Date","#egg2Date","#egg1Fert","#egg2Fert"])$(field).addEventListener("change",updatePrediction);
+$("#newClutchForm").addEventListener("submit",e=>{
+ e.preventDefault();const p=pairById(currentPairId);if(!p||breedingIsFoster(p)||p.status==="Finalizada")return;
+ const eggData=[{date:$("#egg1Date").value,fert:$("#egg1Fert").value},{date:$("#egg2Date").value,fert:$("#egg2Fert").value}];
+ const c={id:makeId("cl"),date:eggData[0].date,eggData,births:0};
+ try{breedingAssignFoster(pairs,p,c,$("#clutchFoster").value);}catch(err){alert(err.message);return;}
+ (p.clutches||(p.clutches=[])).push(c);save();renderBreeding();renderPairDetail();goBack();
+});
+function renderFosterCard(p,c){
+ $("#clutchFosterCard").hidden=breedingIsFoster(p);
+ $("#clutchFosterNow").textContent=fosterLabel(c.fosterPairId);
+ fillFosterSelect($("#clutchFosterSelect"),p,c.fosterPairId);
+ $("#openFosterPairBtn").hidden=!c.fosterPairId||!pairById(c.fosterPairId);
+ $("#openFosterPairBtn").onclick=()=>openBreedingPath(c.fosterPairId);
+ $("#clutchFosterSelect").disabled=Number(c.births)>0;$("#saveFosterBtn").hidden=Number(c.births)>0;
+ $("#clutchFosterMessage").textContent=Number(c.births)>0?"Puesta con nacimientos registrados: se conserva la pareja incubadora.":breedingActiveFosters(pairs,p.id).length?"El traslado conserva las fechas, los huevos y sus padres biológicos.":"Puedes crear una pareja nodriza desde Cría para asignarla aquí.";
+ const history=Array.isArray(c.fosterHistory)?c.fosterHistory:[];
+ $("#clutchFosterHistory").innerHTML=history.length?`<details><summary>Historial de traslados (${history.length})</summary>${history.map(h=>`<small>${cbEscape(fmtDate(h.date))} · ${cbEscape(fosterLabel(h.from))} → ${cbEscape(fosterLabel(h.to))}</small>`).join("")}</details>`:"";
+ $("#saveFosterBtn").onclick=()=>{
+  try{
+   const changed=breedingAssignFoster(pairs,p,c,$("#clutchFosterSelect").value);
+   if(changed){save();renderBreeding();openClutch(c.id);}
+   $("#clutchFosterMessage").textContent=changed?"Asignación guardada.":"La puesta ya está asignada a esa pareja.";
+  }catch(err){$("#clutchFosterMessage").textContent=err.message;}
+ };
 }
-$("#newClutchForm").addEventListener("submit",e=>{e.preventDefault();const p=pairById(currentPairId);p.clutches=p.clutches||[];const eggData=[{date:$("#egg1Date").value,fert:$("#egg1Fert").value},{date:$("#egg2Date").value,fert:$("#egg2Fert").value}];p.clutches.push({id:makeId("cl"),date:eggData[0].date,eggData,births:0});save();openPair(currentPairId)});
-function openClutch(id){currentClutchId=id;const p=pairById(currentPairId),c=p.clutches.find(x=>x.id===id);const eggs=clutchEggs(c);const present=eggs.filter(e=>e.date);const base=present[0]?.date||c.date;const due=present.map(incubationDue).filter(Boolean).sort()[0];$("#clutchDetailSub").textContent=`Primer huevo ${fmtDate(base)}`;$("#clutchInfo").innerHTML=`<h3>PUESTA</h3><div class="detail-grid"><div><small>Huevos registrados</small><b>${present.length}</b></div><div><small>Eclosión orientativa</small><b>${due?fmtDate(due):"Sin calcular"}</b></div><div><small>Nacimientos registrados</small><b>${c.births||0}</b></div></div>`;$("#eggList").innerHTML=eggs.map((e,i)=>e.date?`<div class="egg-card"><b>🥚 Huevo ${i+1}</b><small>Fecha: ${fmtDate(e.date)}</small><small>Fecundado: <strong>${e.fert||"Pendiente"}</strong></small><div class="fert-actions"><button data-fert="${i}:Sí">Sí</button><button data-fert="${i}:No">No</button><button data-fert="${i}:Pendiente">Pendiente</button></div></div>`:"").join("")||'<div class="alert-ok">No hay huevos registrados.</div>';document.querySelectorAll("[data-fert]").forEach(b=>b.onclick=()=>{const [i,val]=b.dataset.fert.split(":");c.eggData=c.eggData||eggs;c.eggData[+i].fert=val;save();openClutch(id)});go("clutchDetail")}
-$("#registerBirthBtn").onclick=()=>{$("#birthDate").value=localDateKey();$("#birthSex").value="Sin determinar";$("#birthName").value="";$("#birthColor").value="";$("#birthRing").value="";go("birthForm")};
-$("#newBirthForm").addEventListener("submit",e=>{e.preventDefault();const pair=pairById(currentPairId),male=byId(pair.maleId),female=byId(pair.femaleId),c=pair.clutches.find(x=>x.id===currentClutchId);const chick={id:makeId("p"),name:$("#birthName").value.trim()||"Pichón",ring:$("#birthRing").value.trim(),owner:male?.owner||female?.owner||"",color:$("#birthColor").value.trim(),sex:$("#birthSex").value,birth:$("#birthDate").value,father:male?.name||"Desconocido",mother:female?.name||"Desconocida",fatherId:pair.maleId,motherId:pair.femaleId,status:"Activo",ringDate:"",breedingStage:$("#birthRing").value.trim()?"Anillado":"Pichón en nido",source:"breeding",sourcePairId:pair.id,sourceClutchId:c.id};pigeons.unshift(chick);c.births=(c.births||0)+1;save();render();renderBreeding();openChick(chick.id)});
-$("#finishPairBtn").onclick=()=>{const p=pairById(currentPairId);if(confirm("¿Finalizar esta pareja de cría? Su historial se conservará.")){p.status="Finalizada";save();renderBreeding();go("cria")}};
-
+function openClutch(id){
+ const p=pairById(currentPairId),c=p?.clutches?.find(x=>x.id===id);if(!c)return;
+ currentClutchId=id;
+ const eggs=clutchEggs(c),present=eggs.filter(e=>e.date),base=present[0]?.date||c.date,due=present.map(incubationDue).filter(Boolean).sort()[0];
+ $("#clutchDetailSub").textContent=`Primer huevo ${fmtDate(base)} · ${breedingPairLabel(p,pigeons)}`;
+ $("#clutchInfo").innerHTML=`<h3>PUESTA</h3><div class="detail-grid"><div><small>Huevos registrados</small><b>${breedingFosterCounts([{clutch:c}]).eggs}</b></div><div><small>Eclosión orientativa</small><b>${due?cbEscape(fmtDate(due)):"Sin calcular"}</b></div><div><small>Nacimientos registrados</small><b>${Number(c.births)||0}</b></div></div>`;
+ renderFosterCard(p,c);
+ $("#eggList").innerHTML=eggs.map((e,i)=>e.date?`<div class="egg-card"><b>🥚 Huevo ${i+1}</b><small>Fecha: ${cbEscape(fmtDate(e.date))}</small><small>Fecundado: <strong>${cbEscape(e.fert||"Pendiente")}</strong></small><div class="fert-actions"><button data-fert="${i}:Sí">Sí</button><button data-fert="${i}:No">No</button><button data-fert="${i}:Pendiente">Pendiente</button></div></div>`:"").join("")||'<div class="alert-ok">No hay huevos registrados.</div>';
+ $("#eggList").querySelectorAll("[data-fert]").forEach(b=>b.onclick=()=>{const [i,val]=b.dataset.fert.split(":");c.eggData=c.eggData||eggs;c.eggData[+i].fert=val;save();openClutch(id)});
+ go("clutchDetail");
+}
+$("#registerBirthBtn").onclick=()=>{
+ const p=pairById(currentPairId),c=p?.clutches?.find(x=>x.id===currentClutchId);if(!c)return;
+ $("#birthDate").value=localDateKey();$("#birthSex").value="Sin determinar";$("#birthName").value="";$("#birthColor").value="";$("#birthRing").value="";
+ $("#birthFosterInfo").hidden=!c.fosterPairId;$("#birthFosterInfo").textContent="Incubado por: "+fosterLabel(c.fosterPairId);
+ go("birthForm");
+};
+$("#newBirthForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const pair=pairById(currentPairId),c=pair?.clutches?.find(x=>x.id===currentClutchId);if(!c)return;
+ const male=breedingMember(pair,"male",pigeons),female=breedingMember(pair,"female",pigeons);
+ const chick={id:makeId("p"),name:$("#birthName").value.trim()||"Pichón",ring:$("#birthRing").value.trim(),owner:male?.owner||female?.owner||"",color:$("#birthColor").value.trim(),sex:$("#birthSex").value,birth:$("#birthDate").value,father:breedingMemberLabel(male,"Desconocido",!pair.maleId),mother:breedingMemberLabel(female,"Desconocida",!pair.femaleId),fatherId:pair.maleId||"",motherId:pair.femaleId||"",status:"Activo",ringDate:"",breedingStage:$("#birthRing").value.trim()?"Anillado":"Pichón en nido",source:"breeding",sourcePairId:pair.id,sourceClutchId:c.id,fosterPairId:c.fosterPairId||"",fosterPairLabel:c.fosterPairId?fosterLabel(c.fosterPairId):""};
+ pigeons.unshift(chick);c.births=(Number(c.births)||0)+1;save();render();renderBreeding();
+ goBack();openClutch(c.id);openChick(chick.id);
+});
+$("#finishPairBtn").onclick=()=>{
+ const p=pairById(currentPairId);if(!p)return;
+ const pending=breedingIsFoster(p)?breedingFosterCounts(breedingFosterAssignments(pairs,p.id)).pending:0;
+ if(confirm("¿Finalizar esta pareja de cría? Su historial se conservará."+(pending?" Todavía tiene huevos pendientes; seguirán vinculados a ella hasta que los traslades.":""))){p.status="Finalizada";save();renderBreeding();navigationHistory=["inicio"];showPage("cria");}
+};
 
 function ringingState(p){
  const a=ageDays(p.birth);
@@ -320,7 +470,7 @@ function openChick(id){
  currentChickId=id;const p=byId(id);if(!p)return;
  const st=ringingState(p),a=ageDays(p.birth);
  $("#chickDetailSub").textContent=`${parentName(p,"father")} × ${parentName(p,"mother")} · ${a===null?"Edad sin calcular":a+" días"}`;
- $("#chickStatusCard").innerHTML=`<h3>${p.name||"Pichón"}</h3><div class="detail-grid"><div><small>Nacimiento</small><b>${fmtDate(p.birth)}</b></div><div><small>Padre</small><b>${parentName(p,"father")}</b></div><div><small>Madre</small><b>${parentName(p,"mother")}</b></div><div><small>Anilla</small><b>${p.ring||"Pendiente"}</b></div></div>`;
+ $("#chickStatusCard").innerHTML=`<h3>${cbEscape(p.name||"Pichón")}</h3><div class="detail-grid"><div><small>Nacimiento</small><b>${cbEscape(fmtDate(p.birth))}</b></div><div><small>Padre</small><b>${cbEscape(parentDisplay(p,"father"))}</b></div><div><small>Madre</small><b>${cbEscape(parentDisplay(p,"mother"))}</b></div><div><small>Anilla</small><b>${cbEscape(p.ring||"Pendiente")}</b></div>${p.fosterPairId?`<div><small>Pareja nodriza</small><b>${cbEscape(p.fosterPairLabel||fosterLabel(p.fosterPairId))}</b></div>`:""}</div>`;
  $("#ringingAlertBox").innerHTML=`<div class="ring-status ${st.cls}"><span>${st.icon}</span><div><b>${st.title}</b><small>${st.text}</small></div></div>`;
  $("#ringChickBtn").style.display=p.ring?"none":"inline-block";
  $("#openChickPigeonBtn").style.display=p.ring?"inline-block":"none";
@@ -755,3 +905,4 @@ document.getElementById('cb-restore-palomar')?.addEventListener('change',async f
  }catch(err){status.textContent='⚠ No se restauró: '+err.message}
  finally{e.target.value=''}
 });
+
