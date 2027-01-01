@@ -782,3 +782,45 @@ nav .cb-line-icon{width:22px;height:22px;margin:0 auto 3px;color:inherit}
 
 /* V3.1: identidad visual GPS */
 #cb-sky-locate,#v43-locate,#town-locate,.photo .location{background:linear-gradient(155deg,#376b55 0%,#24513f 49%,#153d31 50%,#153d31 100%)!important;color:#f4e4bf!important;border:1px solid #b6a477!important;border-radius:10px!important;min-height:44px!important;padding:8px 13px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;font:400 14px/1.2 "Segoe UI Light","Segoe UI",system-ui,sans-serif!important;white-space:nowrap!important;box-shadow:0 3px 8px #0003!important;width:auto!important;cursor:pointer} .photo .location svg{width:20px!important;height:20px!important;fill:#f4e4bf!important;stroke:#153d31!important;stroke-width:1.5!important} #cb-sky-locate img,#v43-locate img{filter:brightness(0) invert(90%) sepia(18%) saturate(400%)!important} #v43-locate span,#cb-sky-locate span{display:inline!important;visibility:visible!important}
+
+/* Cría: parejas manuales, reproductores y nodrizas */
+#cria [hidden],#pairForm [hidden],#pairDetail [hidden],#clutchDetail [hidden],#birthForm [hidden],#cb-ficha-foster[hidden]{display:none!important}
+.cb-breed-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 10px;padding-bottom:8px;border-bottom:1px solid rgba(115,132,105,.24)}
+.cb-breed-section-head h3{margin:0 0 4px!important}
+.cb-breed-section-head small,.cb-breed-empty small{font-size:.77rem;display:block;opacity:.76}
+.cb-breed-section-head button{white-space:nowrap;flex-shrink:0}
+.cb-nurse-section-head{border-color:#bba16c}
+.cb-breed-empty{border:1px dashed #c3b28b;border-radius:14px;padding:20px;text-align:center;background:rgba(195,178,139,.09)}
+.cb-breed-empty b{display:block;margin-bottom:5px}
+.cb-breed-card-label{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:.81rem;margin-bottom:5px}
+.cb-breed-card-label:empty{display:none}
+.cb-nurse-tag{border-radius:20px;background:#f1e4c7;color:#614720;padding:4px 9px;font-weight:700}
+.cb-nurse-pair{border-left:4px solid #c7a466!important}
+.cb-pair-members{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.cb-pair-member{min-width:0;margin:0;padding:13px;border:1px solid rgba(114,132,103,.42);border-radius:14px}
+.cb-pair-member legend{font-weight:800;padding:0 6px}
+.cb-pair-source{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:10px;background:rgba(124,140,110,.13);margin:2px 0 14px}
+.cb-pair-source button{border:0;border-radius:7px;background:transparent;color:inherit;padding:9px 5px;font-weight:700;font-size:.86rem}
+.cb-pair-source button[aria-pressed="true"]{background:#405b43;color:white;box-shadow:0 2px 5px #0002}
+.cb-manual-parent{display:grid;gap:9px}
+.cb-pair-member label,.cb-foster-card label,.cb-pair-detail-state label{display:grid;gap:5px;min-width:0}
+.cb-pair-member input,.cb-pair-member select,.cb-foster-card select,.cb-pair-detail-state select{width:100%;min-width:0;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #9fa99a;border-radius:9px;background:transparent;color:inherit}
+.cb-pair-hint,.cb-manual-parent small{font-size:.81rem;line-height:1.45;opacity:.82}
+.cb-pair-error{padding:10px;border-radius:8px;background:#fce5e2;color:#8d2524;font-weight:600}
+.cb-foster-card{padding:15px;margin:13px 0;border:1px solid #bba16c;border-radius:14px;background:rgba(195,178,139,.12)}
+.cb-foster-card h3{margin:0 0 10px!important}
+.cb-foster-card label{margin:12px 0}
+.cb-foster-card button{margin:4px 5px 4px 0}
+#clutchFosterNow{font-weight:750;line-height:1.4;overflow-wrap:anywhere}
+#clutchFosterHistory details small{display:block;padding:7px 0;border-top:1px solid #bba16c55;overflow-wrap:anywhere}
+.cb-foster-line{color:inherit!important;font-weight:700}
+.cb-nurse-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.cb-nurse-summary>div{border:1px solid #bba16c88;border-radius:12px;padding:13px 6px;text-align:center;background:rgba(195,178,139,.10)}
+.cb-nurse-summary strong{display:block;font-size:1.55rem}
+.cb-nurse-summary small{display:block;font-size:.7rem;line-height:1.3}
+.cb-nurse-clutch{width:100%;text-align:left;color:inherit;font:inherit}
+.cb-nurse-clutch span{display:block;font-size:.76rem;font-weight:700;margin-top:8px}
+.cb-pair-detail-state{margin:12px 0}
+.cb-finished-pairs{margin:22px 0}
+.cb-finished-pairs summary{font-weight:700;padding:10px 0}
+@media(max-width:600px){.cb-pair-members{grid-template-columns:1fr}.cb-breed-section-head h3{font-size:.91rem}.cb-breed-section-head button{font-size:.8rem;padding:8px 10px}}
