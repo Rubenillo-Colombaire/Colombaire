@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=3.5-nodrizas">
+  <link rel="stylesheet" href="style.css?v=3.6-editar-parejas">
   <link rel="stylesheet" href="palomar-deportivo.css?v=3">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
@@ -407,7 +407,7 @@
     </section>
 
     <section id="pairForm" class="page">
-      <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2>NUEVA PAREJA</h2><small>Mi Palomar o registro manual</small></div></div>
+      <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2 id="pairFormTitle">NUEVA PAREJA</h2><small id="pairFormSubtitle">Mi Palomar o registro manual</small></div></div>
       <form id="newPairForm" class="detail-card form-card">
         <div class="form-grid cb-pair-top-fields">
           <label><span>Tipo de pareja</span><select id="pairKind"><option value="reproductora">Reproductora</option><option value="nodriza">Nodriza</option></select></label>
@@ -435,14 +435,14 @@
           <label><span>Fecha de emparejamiento</span><input id="pairDate" type="date"></label>
           <label><span>Estado</span><select id="pairStatus"><option>Activa</option><option>Descanso</option><option>Finalizada</option></select></label>
         </div>
-        <p id="pairFormError" class="cb-pair-error" role="alert" hidden></p>
-        <div class="form-actions"><button type="button" class="secondary" data-go="cria">Cancelar</button><button class="primary" type="submit">Crear pareja</button></div>
+        <div id="pairEditHint" class="cb-pair-edit-note" hidden></div><p id="pairFormError" class="cb-pair-error" role="alert" hidden></p>
+        <div class="form-actions"><button type="button" class="secondary app-back" data-go="cria">Cancelar</button><button class="primary" id="pairFormSubmit" type="submit">Crear pareja</button></div>
       </form>
     </section>
 
     <section id="pairDetail" class="page">
       <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2 id="pairTitle">PAREJA</h2><small id="pairSubtitle"></small></div><button id="newClutchBtn" class="plus">＋ Puesta</button></div>
-      <div id="pairParents" class="pair"></div>
+      <div id="pairParents" class="pair"></div><div class="cb-pair-edit-bar"><button type="button" class="secondary" id="editPairBtn">✎ Editar pareja</button></div><div id="pairReplacementNote" class="cb-pair-edit-note" hidden></div>
       <div class="cb-pair-detail-state" id="pairDetailState"><label><span>Estado de la pareja</span><select id="pairDetailStatus"><option>Activa</option><option>Descanso</option></select></label></div>
       <div class="pair-actions"><button id="newClutchBtn2" class="primary">🥚 Registrar puesta</button><button id="finishPairBtn" class="secondary">Finalizar pareja</button></div>
       <div id="pairReproContent"><h3>HISTORIAL DE PUESTAS</h3><div id="clutchList"></div><h3>PICHONES DE ESTA PAREJA</h3><div id="pairChicks"></div></div>
@@ -655,9 +655,9 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&closed)splash.remove();});
 })();
 </script>
-<script src="cria-resumen.js?v=2"></script>
+<script src="cria-resumen.js?v=3"></script>
 <script src="palomar-deportivo.js?v=4"></script>
-<script src="app.js?v=4.0-nodrizas"></script>
+<script src="app.js?v=4.1-editar-parejas"></script>
 <script>if(new URLSearchParams(location.search).get("vista")==="mis-concursos"){go("concursos",{replace:true});history.replaceState(null,"",location.pathname);}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
@@ -752,7 +752,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0s';
+   const CURRENT='1.0t';
    const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
