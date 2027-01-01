@@ -38,6 +38,8 @@ function showPage(id){
  pages.forEach(p=>p.classList.toggle("active",p.id===id));
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("selected",b.dataset.go===id||(["ficha","palmares","descendientes","palomosConcursando"].includes(id)&&b.dataset.go==="palomar")));
  if(id==="cria")renderBreeding();
+ if(id==="breedingAgenda")renderBreedingAgenda();
+ if(id==="pairDetail")renderPairDetail();
  if(id==="palomar")render();
  if(id==="palomosConcursando")CBDeporte.renderCompetitions();
  if(id==="inicio")renderHomeBreeding();
@@ -198,6 +200,58 @@ document.querySelectorAll("#palomar .filters button[data-pigeon-filter]").forEac
 CBDeporte.init();
 
 // CRÍA
+const cbAgendaTypes={lay:{icon:"🥚",label:"Primera puesta"},hatch:{icon:"🐣",label:"Eclosión"},ring:{icon:"💍",label:"Anillado"},wean:{icon:"🕊️",label:"Destete"}};
+function cbAgendaTaskText(task){
+ const type=cbAgendaTypes[task.kind];
+ const title=task.kind==="hatch"?`Eclosión · huevo ${task.eggNumber}`:task.kind==="ring"&&task.urgent?"Anillado urgente":type.label;
+ let detail=task.bird?displayPigeonName(task.bird):breedingPairLabel(task.pair,pigeons);
+ if(task.bird&&task.pair)detail+=" · "+breedingPairLabel(task.pair,pigeons);
+ const foster=task.clutch?.fosterPairId||task.bird?.fosterPairId;
+ if(foster)detail+=" · Nodriza: "+fosterLabel(foster);
+ return {title,detail,icon:type.icon};
+}
+function cbOpenAgendaTask(task){
+ if(task.bird){openChick(task.bird.id);return;}
+ if(!task.pair)return;
+ if(currentPage==="pairDetail"&&currentPairId!==task.pair.id){openBreedingPath(task.pair.id,task.clutch?.id||"");}
+ else{openPair(task.pair.id);if(task.clutch)openClutch(task.clutch.id);}
+ if(task.kind==="lay")openClutchForm();
+}
+function cbAgendaTaskButton(task){
+ const {title,detail,icon}=cbAgendaTaskText(task);
+ const button=document.createElement("button");button.type="button";button.className="cb-agenda-task "+(task.urgent||task.remaining<0?"cb-agenda-urgent":task.alert?"cb-agenda-due":"cb-agenda-future");
+ const pict=document.createElement("span");pict.className="cb-agenda-task-icon";pict.textContent=icon;pict.setAttribute("aria-hidden","true");
+ const main=document.createElement("span");main.className="cb-agenda-task-main";
+ const name=document.createElement("b");name.textContent=title;
+ const desc=document.createElement("small");desc.textContent=detail;main.append(name,desc);
+ const timing=document.createElement("span");timing.className="cb-agenda-task-date";
+ const date=document.createElement("b");date.textContent=fmtDate(task.date);
+ const status=document.createElement("small");status.textContent=task.remaining===0?"Hoy":task.remaining>0?`En ${task.remaining} día${task.remaining===1?"":"s"}`:task.kind==="ring"&&!task.urgent?"Pendiente":`Hace ${-task.remaining} día${task.remaining===-1?"":"s"}`;
+ timing.append(date,status);button.append(pict,main,timing);
+ button.onclick=()=>cbOpenAgendaTask(task);
+ return button;
+}
+function cbRenderAgendaList(container,tasks,empty="No hay tareas de cría pendientes."){
+ container.replaceChildren();
+ if(!tasks.length){const message=document.createElement("div");message.className="alert-ok";message.textContent=empty;container.append(message);return;}
+ for(const [label,group] of [["Pendientes de revisar",tasks.filter(t=>t.remaining<0)],["Hoy",tasks.filter(t=>t.remaining===0)],["Próximamente",tasks.filter(t=>t.remaining>0)]]){
+  if(!group.length)continue;
+  const section=document.createElement("section");section.className="cb-agenda-group";
+  const heading=document.createElement("h4");heading.textContent=label;section.append(heading,...group.map(cbAgendaTaskButton));container.append(section);
+ }
+}
+function cbAgendaSummary(tasks){
+ const alerts=tasks.filter(t=>t.alert).length;
+ return `${alerts} aviso${alerts===1?"":"s"} · ${tasks.length} tarea${tasks.length===1?"":"s"} en seguimiento`;
+}
+function renderBreedingAgenda(){
+ const tasks=breedingTaskPlan(pairs,pigeons,breedingSettings);
+ $("#cb-agenda-date").textContent=fmtDate(localDateKey())+" · "+cbAgendaSummary(tasks);
+ for(const kind of Object.keys(cbAgendaTypes))$(`#cb-agenda-${kind}`).textContent=tasks.filter(t=>t.kind===kind).length;
+ const kind=$("#cb-agenda-filter").value;
+ cbRenderAgendaList($("#cb-agenda-list"),tasks.filter(t=>kind==="all"||t.kind===kind),"No hay tareas pendientes de este tipo.");
+}
+$("#cb-agenda-filter").onchange=renderBreedingAgenda;
 function renderHomeBreeding() {
  const panel = $("#cb-home-today");
  if (!panel) return;
@@ -212,7 +266,9 @@ function renderHomeBreeding() {
  for (const [kind, value] of Object.entries(totals)) {
   panel.querySelector(`[data-loft-count="${kind}"]`).textContent = value;
  }
- const count = totals.hatch + totals.ring;
+ const alerts=summary.tasks.filter(t=>t.alert);
+ const count=alerts.length;
+ $("#cb-home-agenda-summary").textContent=cbAgendaSummary(summary.tasks);
  $("#cb-home-alert-count").textContent = count === 1 ? "1 aviso de cría" : `${count} avisos de cría`;
 
  const pairName = pair => breedingPairLabel(pair,pigeons);
@@ -231,14 +287,7 @@ function renderHomeBreeding() {
 
  const warnings = $("#cb-home-breeding-alerts");
  warnings.hidden = count === 0;
- $("#cb-home-breeding-items").replaceChildren(
-  ...summary.hatching.map(({pair, clutch, eggNumber, date}) => line(
-   `Eclosión orientativa · Huevo ${eggNumber}`, `${fmtDate(date)} · ${pairName(pair)}${clutch.fosterPairId?" · Incuba: "+fosterLabel(clutch.fosterPairId):""}`,
-   () => visitClutch(pair, clutch))),
-  ...summary.ringing.map(({bird, age, urgent}) => line(
-   urgent ? "Anillado urgente" : "Pendiente de anillar", `${displayPigeonName(bird)} · día ${age}`,
-   () => openChick(bird.id))),
- );
+ $("#cb-home-breeding-items").replaceChildren(...alerts.map(cbAgendaTaskButton));
 
  const activity = $("#cb-home-diary-items");
  activity.replaceChildren(...summary.recent.slice(0, 8).map(event => {
@@ -247,7 +296,7 @@ function renderHomeBreeding() {
    () => openBreedingPath(event.pair.id));
   if (event.type === "egg") return line(`Huevo ${event.eggNumber} registrado`, `${date} · ${pairName(event.pair)}`,
    () => visitClutch(event.pair, event.clutch));
-  return line(event.type === "birth" ? "Nacimiento registrado" : "Anillado registrado",
+  return line(event.type === "birth" ? "Nacimiento registrado" : event.type === "wean" ? "Destete registrado" : "Anillado registrado",
    `${date} · ${displayPigeonName(event.bird)}`, () => openChick(event.bird.id));
  }));
  if (!activity.childElementCount) {
@@ -274,15 +323,20 @@ function renderBreeding(){
  $("#pairCount").textContent=summary.activePairs.length;
  $("#eggCount").textContent=summary.eggs;
  $("#chickCount").textContent=summary.chicks.length;
- const due=summary.ringing, soon=summary.hatching;
- let alerts="";
- if(due.length){const critical=due.filter(alert=>alert.urgent).length;alerts+=`<div class="alert urgent"><b>💍 ${due.length} pichón${due.length>1?"es":""} pendiente${due.length>1?"s":""} de anillar</b><small>${critical?`⚠️ ${critical} en día ${breedingSettings.ringCriticalDay} o superior · `:""}Aviso configurado desde día ${breedingSettings.ringStartDay}</small></div>`;}
- if(soon.length)alerts+=`<div class="alert"><b>🥚 ${soon.length} huevo${soon.length>1?"s":""} próximo${soon.length>1?"s":""} a eclosionar</b><small>Según fecha orientativa de incubación</small></div>`;
- $("#breedingAlerts").innerHTML=alerts||'<div class="alert-ok">Sin avisos pendientes de cría.</div>';
+ $("#cb-cria-agenda-summary").textContent=cbAgendaSummary(summary.tasks);
+ const alerts=summary.tasks.filter(t=>t.alert);
+ const alertBox=$("#breedingAlerts");alertBox.replaceChildren();
+ if(alerts.length)alertBox.append(...alerts.map(cbAgendaTaskButton));
+ else{const empty=document.createElement("div");empty.className="alert-ok";empty.textContent="Sin avisos pendientes de cría.";alertBox.append(empty);}
+ const nurseStates=new Map(nurses.map(n=>[n.id,breedingFosterOccupancy(n,pairs,pigeons)]));
+ $("#cb-nurse-availability").hidden=!nurses.length;
+ $("#cb-nurse-free").textContent=[...nurseStates.values()].filter(n=>n.available).length;
+ $("#cb-nurse-busy").textContent=[...nurseStates.values()].filter(n=>n.occupied).length;
+ $("#cb-nurse-rest").textContent=[...nurseStates.values()].filter(n=>!n.available&&!n.occupied).length;
  const card=p=>{
-  const nurse=breedingIsFoster(p), counts=nurse?breedingFosterCounts(breedingFosterAssignments(pairs,p.id)):null;
-  const meta=nurse?`${counts.eggs} huevos recibidos · ${counts.pending} pendientes potenciales`:`${(p.clutches||[]).length} puesta(s) registrada(s)`;
-  return `<div class="breeding-pair ${nurse?"cb-nurse-pair":""}" data-pair="${cbEscape(p.id)}" tabindex="0" role="button"><div class="cb-breed-card-label">${p.reference?`<b>${cbEscape(p.reference)}</b>`:""}${nurse?'<span class="cb-nurse-tag">Nodriza</span>':""}</div><div class="pair-head">${breedingParentsMarkup(p)}</div><div class="pair-meta">${meta} · ${cbEscape(p.status||"Activa")}</div></div>`;
+  const nurse=breedingIsFoster(p), occupancy=nurse?(nurseStates.get(p.id)||breedingFosterOccupancy(p,pairs,pigeons)):null;
+  const meta=nurse?`${occupancy.pending} huevos pendientes · ${occupancy.chicks} pichones sin destetar`:`${(p.clutches||[]).length} puesta(s) registrada(s)`;
+  return `<div class="breeding-pair ${nurse?"cb-nurse-pair":""}" data-pair="${cbEscape(p.id)}" tabindex="0" role="button"><div class="cb-breed-card-label">${p.reference?`<b>${cbEscape(p.reference)}</b>`:""}${nurse?`<span class="cb-nurse-occupancy ${occupancy.key}">${cbEscape(occupancy.label)}</span>`:""}</div><div class="pair-head">${breedingParentsMarkup(p)}</div><div class="pair-meta">${meta} · ${cbEscape(p.status||"Activa")}</div></div>`;
  };
  $("#cb-reproductoras-count").textContent=`${repro.length} registradas`;
  $("#cb-nodrizas-count").textContent=`${nurses.length} registradas`;
@@ -383,7 +437,8 @@ $("#newPairForm").addEventListener("submit",e=>{
    if(!old)throw Error("La pareja ya no está disponible.");
    if(breedingPairChanged(old,draft)&&breedingPairHasHistory(old,pairs,pigeons)){
     const pending=breedingEditPending(old,pairs);
-    const warning=pending?" Hay "+pending+" huevo(s) potencialmente pendientes a cargo de la pareja anterior; seguirán vinculados a ella. Revisa su incubación.":"";
+    const unweaned=breedingIsFoster(old)?breedingFosterOccupancy(old,pairs,pigeons).chicks:0;
+    const warning=(pending?" Hay "+pending+" huevo(s) potencialmente pendientes a cargo de la pareja anterior; seguirán vinculados a ella. Revisa su incubación.":"")+(unweaned?" También tiene "+unweaned+" pichón(es) sin destetar, que conservarán su nodriza registrada.":"");
     if(!confirm("La pareja anterior tiene historial. Se finalizará y se creará la modificada sin cambiar las puestas ni la genealogía."+warning+" ¿Continuar?"))return;
    }
    const result=breedingApplyPairEdit(pairs,pigeons,editingPairId,draft,makeId("pair"));
@@ -423,27 +478,30 @@ function renderPairDetail(){
  $("#pairDetailState").hidden=finished;$("#pairDetailStatus").value=p.status==="Descanso"?"Descanso":"Activa";
  $("#newClutchBtn").hidden=nurse||finished;$("#newClutchBtn2").hidden=nurse||finished;$("#finishPairBtn").hidden=finished;
  $("#pairReproContent").hidden=nurse;$("#pairNurseContent").hidden=!nurse;
+ cbRenderAgendaList($("#cb-pair-agenda-list"),breedingPairTasks(breedingTaskPlan(pairs,pigeons,breedingSettings),p.id),"Sin próximas tareas registradas para esta pareja.");
  if(nurse){
   const received=breedingFosterAssignments(pairs,p.id), counts=breedingFosterCounts(received);
-  $("#nurseEggCount").textContent=counts.eggs;$("#nursePendingCount").textContent=counts.pending;$("#nurseBirthCount").textContent=counts.births;
+  const occupancy=breedingFosterOccupancy(p,pairs,pigeons);
+  $("#cb-nurse-detail-state").innerHTML=`<b><span class="cb-nurse-occupancy ${occupancy.key}">${cbEscape(occupancy.label)}</span></b><small>${occupancy.pending} huevos pendientes · ${occupancy.chicks} pichones sin destetar</small>`;
+  $("#nurseEggCount").textContent=counts.eggs;$("#nursePendingCount").textContent=occupancy.pending;$("#nurseBirthCount").textContent=counts.births;
   $("#nurseReceivedList").innerHTML=received.map(({pair,clutch,index})=>`<button type="button" class="clutch-card cb-nurse-clutch" data-nurse-source="${cbEscape(pair.id)}" data-nurse-clutch="${cbEscape(clutch.id)}"><b>${cbEscape(breedingPairLabel(pair,pigeons))}</b><small>Puesta ${index+1} · ${cbEscape(fmtDate(clutch.date))} · ${breedingFosterCounts([{clutch}]).eggs} huevos · ${Number(clutch.births)||0} nacimientos</small><span>Ver puesta ›</span></button>`).join("")||'<div class="alert-ok">Todavía no tiene puestas asignadas.</div>';
   $("#nurseReceivedList").querySelectorAll("[data-nurse-source]").forEach(b=>b.onclick=()=>openBreedingPath(b.dataset.nurseSource,b.dataset.nurseClutch));
   return;
  }
  $("#clutchList").innerHTML=(p.clutches||[]).map((c,i)=>{
   const present=clutchEggs(c).filter(e=>e.date),due=present.map(incubationDue).filter(Boolean).sort()[0];
-  return `<div class="clutch-card" data-clutch="${cbEscape(c.id)}"><b>Puesta ${i+1} · ${breedingFosterCounts([{clutch:c}]).eggs} huevo(s)</b><small>${present.map((e,j)=>cbEscape(`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`)).join(" · ")}</small>${due?`<small>Eclosión orientativa: ${cbEscape(fmtDate(due))}</small>`:""}${c.fosterPairId?`<small class="cb-foster-line">🥚 Incuba: ${cbEscape(fosterLabel(c.fosterPairId))}</small>`:""}</div>`;
+  return `<div class="clutch-card" data-clutch="${cbEscape(c.id)}"><b>Puesta ${i+1} · ${breedingFosterCounts([{clutch:c}]).eggs} huevo(s)</b><small>${present.map((e,j)=>cbEscape(`H${j+1}: ${fmtDate(e.date)} · Fecundado: ${e.fert||"Pendiente"}`)).join(" · ")}</small>${c.incubationClosedDate?`<small>Incubación cerrada: ${cbEscape(fmtDate(c.incubationClosedDate))}</small>`:due?`<small>Eclosión orientativa: ${cbEscape(fmtDate(due))}</small>`:""}${c.fosterPairId?`<small class="cb-foster-line">🥚 Incuba: ${cbEscape(fosterLabel(c.fosterPairId))}</small>`:""}</div>`;
  }).join("")||'<div class="alert-ok">Aún no hay puestas registradas.</div>';
  $("#clutchList").querySelectorAll("[data-clutch]").forEach(x=>x.onclick=()=>openClutch(x.dataset.clutch));
  const chicks=pigeons.filter(x=>x.sourcePairId===p.id);
- $("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${cbEscape(c.id)}"><b>${cbEscape(c.name||"Pichón")} · ${cbEscape(c.ring||"Sin anilla")}</b><small>Nacido ${cbEscape(fmtDate(c.birth))} · ${cbEscape(c.sex||"")}</small>${c.fosterPairId?`<small class="cb-foster-line">Nodriza: ${cbEscape(c.fosterPairLabel||fosterLabel(c.fosterPairId))}</small>`:""}</div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';
+ $("#pairChicks").innerHTML=chicks.map(c=>`<div class="chick-link" data-chick="${cbEscape(c.id)}"><b>${cbEscape(c.name||"Pichón")} · ${cbEscape(c.ring||"Sin anilla")}</b><small>Nacido ${cbEscape(fmtDate(c.birth))} · ${cbEscape(c.sex||"")}</small>${c.fosterPairId?`<small class="cb-foster-line">Nodriza: ${cbEscape(c.fosterPairLabel||fosterLabel(c.fosterPairId))}</small>`:""}${c.weanedDate?`<small>Destetado: ${cbEscape(fmtDate(c.weanedDate))}</small>`:""}</div>`).join("")||'<div class="alert-ok">Aún no hay pichones registrados.</div>';
  $("#pairChicks").querySelectorAll("[data-chick]").forEach(x=>x.onclick=()=>openChick(x.dataset.chick));
 }
 $("#pairDetailStatus").onchange=()=>{const p=pairById(currentPairId);if(!p||p.status==="Finalizada")return;p.status=$("#pairDetailStatus").value;save();renderBreeding();renderPairDetail();};
 function fillFosterSelect(select,source,current=""){
  const active=breedingActiveFosters(pairs,source.id);
  select.replaceChildren(new Option("Con los padres biológicos",""));
- active.forEach(n=>select.add(new Option(breedingPairLabel(n,pigeons),n.id)));
+ active.map(n=>({n,state:breedingFosterOccupancy(n,pairs,pigeons)})).sort((a,b)=>Number(b.state.available)-Number(a.state.available)).forEach(({n,state})=>select.add(new Option(state.label+" · "+breedingPairLabel(n,pigeons),n.id)));
  if(current&&!active.some(n=>n.id===current)){const n=pairById(current);select.add(new Option(fosterLabel(current)+" · "+(n?.status||"No disponible"),current));}
  select.value=current||"";
 }
@@ -471,8 +529,8 @@ function renderFosterCard(p,c){
  fillFosterSelect($("#clutchFosterSelect"),p,c.fosterPairId);
  $("#openFosterPairBtn").hidden=!c.fosterPairId||!pairById(c.fosterPairId);
  $("#openFosterPairBtn").onclick=()=>openBreedingPath(c.fosterPairId);
- $("#clutchFosterSelect").disabled=Number(c.births)>0;$("#saveFosterBtn").hidden=Number(c.births)>0;
- $("#clutchFosterMessage").textContent=Number(c.births)>0?"Puesta con nacimientos registrados: se conserva la pareja incubadora.":breedingActiveFosters(pairs,p.id).length?"El traslado conserva las fechas, los huevos y sus padres biológicos.":"Puedes crear una pareja nodriza desde Cría para asignarla aquí.";
+ $("#clutchFosterSelect").disabled=Number(c.births)>0||!!c.incubationClosedDate;$("#saveFosterBtn").hidden=Number(c.births)>0||!!c.incubationClosedDate;
+ $("#clutchFosterMessage").textContent=c.incubationClosedDate?"Incubación cerrada. Reábrela si necesitas registrar o trasladar huevos.":Number(c.births)>0?"Puesta con nacimientos registrados: se conserva la pareja incubadora.":breedingActiveFosters(pairs,p.id).length?"El traslado conserva las fechas, los huevos y sus padres biológicos.":"Puedes crear una pareja nodriza desde Cría para asignarla aquí.";
  const history=Array.isArray(c.fosterHistory)?c.fosterHistory:[];
  $("#clutchFosterHistory").innerHTML=history.length?`<details><summary>Historial de traslados (${history.length})</summary>${history.map(h=>`<small>${cbEscape(fmtDate(h.date))} · ${cbEscape(fosterLabel(h.from))} → ${cbEscape(fosterLabel(h.to))}</small>`).join("")}</details>`:"";
  $("#saveFosterBtn").onclick=()=>{
@@ -490,19 +548,28 @@ function openClutch(id){
  $("#clutchDetailSub").textContent=`Primer huevo ${fmtDate(base)} · ${breedingPairLabel(p,pigeons)}`;
  $("#clutchInfo").innerHTML=`<h3>PUESTA</h3><div class="detail-grid"><div><small>Huevos registrados</small><b>${breedingFosterCounts([{clutch:c}]).eggs}</b></div><div><small>Eclosión orientativa</small><b>${due?cbEscape(fmtDate(due)):"Sin calcular"}</b></div><div><small>Nacimientos registrados</small><b>${Number(c.births)||0}</b></div></div>`;
  renderFosterCard(p,c);
+ const closed=!!c.incubationClosedDate;
+ $("#cb-incubation-status").textContent=closed?"Cerrada el "+fmtDate(c.incubationClosedDate):"Abierta · "+breedingFosterCounts([{clutch:c}]).pending+" huevo(s) potencialmente pendientes.";
+ $("#cb-incubation-toggle").textContent=closed?"Reabrir incubación":"Cerrar incubación";
+ $("#cb-incubation-toggle").onclick=()=>{
+  if(!closed&&!confirm("¿Ya no quedan huevos que incubar en esta puesta? Se conservarán todas las fechas, la fecundación y los nacimientos."))return;
+  if(closed)delete c.incubationClosedDate;else c.incubationClosedDate=localDateKey();
+  save();renderBreeding();openClutch(id);
+ };
+ $("#registerBirthBtn").hidden=closed;
  $("#eggList").innerHTML=eggs.map((e,i)=>e.date?`<div class="egg-card"><b>🥚 Huevo ${i+1}</b><small>Fecha: ${cbEscape(fmtDate(e.date))}</small><small>Fecundado: <strong>${cbEscape(e.fert||"Pendiente")}</strong></small><div class="fert-actions"><button data-fert="${i}:Sí">Sí</button><button data-fert="${i}:No">No</button><button data-fert="${i}:Pendiente">Pendiente</button></div></div>`:"").join("")||'<div class="alert-ok">No hay huevos registrados.</div>';
  $("#eggList").querySelectorAll("[data-fert]").forEach(b=>b.onclick=()=>{const [i,val]=b.dataset.fert.split(":");c.eggData=c.eggData||eggs;c.eggData[+i].fert=val;save();openClutch(id)});
  go("clutchDetail");
 }
 $("#registerBirthBtn").onclick=()=>{
- const p=pairById(currentPairId),c=p?.clutches?.find(x=>x.id===currentClutchId);if(!c)return;
+ const p=pairById(currentPairId),c=p?.clutches?.find(x=>x.id===currentClutchId);if(!c||c.incubationClosedDate)return;
  $("#birthDate").value=localDateKey();$("#birthSex").value="Sin determinar";$("#birthName").value="";$("#birthColor").value="";$("#birthRing").value="";
  $("#birthFosterInfo").hidden=!c.fosterPairId;$("#birthFosterInfo").textContent="Incubado por: "+fosterLabel(c.fosterPairId);
  go("birthForm");
 };
 $("#newBirthForm").addEventListener("submit",e=>{
  e.preventDefault();
- const pair=pairById(currentPairId),c=pair?.clutches?.find(x=>x.id===currentClutchId);if(!c)return;
+ const pair=pairById(currentPairId),c=pair?.clutches?.find(x=>x.id===currentClutchId);if(!c||c.incubationClosedDate)return;
  const male=breedingMember(pair,"male",pigeons),female=breedingMember(pair,"female",pigeons);
  const chick={id:makeId("p"),name:$("#birthName").value.trim()||"Pichón",ring:$("#birthRing").value.trim(),owner:male?.owner||female?.owner||"",color:$("#birthColor").value.trim(),sex:$("#birthSex").value,birth:$("#birthDate").value,father:breedingMemberLabel(male,"Desconocido",!pair.maleId),mother:breedingMemberLabel(female,"Desconocida",!pair.femaleId),fatherId:pair.maleId||"",motherId:pair.femaleId||"",status:"Activo",ringDate:"",breedingStage:$("#birthRing").value.trim()?"Anillado":"Pichón en nido",source:"breeding",sourcePairId:pair.id,sourceClutchId:c.id,fosterPairId:c.fosterPairId||"",fosterPairLabel:c.fosterPairId?fosterLabel(c.fosterPairId):""};
  pigeons.unshift(chick);c.births=(Number(c.births)||0)+1;save();render();renderBreeding();
@@ -510,8 +577,8 @@ $("#newBirthForm").addEventListener("submit",e=>{
 });
 $("#finishPairBtn").onclick=()=>{
  const p=pairById(currentPairId);if(!p)return;
- const pending=breedingIsFoster(p)?breedingFosterCounts(breedingFosterAssignments(pairs,p.id)).pending:0;
- if(confirm("¿Finalizar esta pareja de cría? Su historial se conservará."+(pending?" Todavía tiene huevos pendientes; seguirán vinculados a ella hasta que los traslades.":""))){p.status="Finalizada";save();renderBreeding();navigationHistory=["inicio"];showPage("cria");}
+ const occupancy=breedingIsFoster(p)?breedingFosterOccupancy(p,pairs,pigeons):null;
+ if(confirm("¿Finalizar esta pareja de cría? Su historial se conservará."+(occupancy?.occupied?" Todavía tiene huevos pendientes o pichones sin destetar; seguirán vinculados a ella.":""))){p.status="Finalizada";save();renderBreeding();navigationHistory=["inicio"];showPage("cria");}
 };
 
 function ringingState(p){
@@ -530,6 +597,17 @@ function openChick(id){
  $("#chickDetailSub").textContent=`${parentName(p,"father")} × ${parentName(p,"mother")} · ${a===null?"Edad sin calcular":a+" días"}`;
  $("#chickStatusCard").innerHTML=`<h3>${cbEscape(p.name||"Pichón")}</h3><div class="detail-grid"><div><small>Nacimiento</small><b>${cbEscape(fmtDate(p.birth))}</b></div><div><small>Padre</small><b>${cbEscape(parentDisplay(p,"father"))}</b></div><div><small>Madre</small><b>${cbEscape(parentDisplay(p,"mother"))}</b></div><div><small>Anilla</small><b>${cbEscape(p.ring||"Pendiente")}</b></div>${p.fosterPairId?`<div><small>Pareja nodriza</small><b>${cbEscape(p.fosterPairLabel||fosterLabel(p.fosterPairId))}</b></div>`:""}</div>`;
  $("#ringingAlertBox").innerHTML=`<div class="ring-status ${st.cls}"><span>${st.icon}</span><div><b>${st.title}</b><small>${st.text}</small></div></div>`;
+ const due=breedingDatePlus(p.birth,35),today=localDateKey(),weaned=!!p.weanedDate;
+ $("#cb-weaning-card").hidden=!breedingIsChick(p);
+ $("#cb-weaning-status").textContent=weaned?"Destetado el "+fmtDate(p.weanedDate):due?(due<=today?"Ha llegado la fecha orientativa de destete: ":"Destete previsto a partir del ")+fmtDate(due):"Registra la fecha de nacimiento para calcular el destete.";
+ $("#cb-weaning-form").hidden=weaned||!due||due>today;
+ $("#cb-weaning-date").min=due;$("#cb-weaning-date").max=today;$("#cb-weaning-date").value=today;
+ $("#cb-weaning-undo").hidden=!weaned;$("#cb-weaning-message").textContent="";
+ $("#cb-weaning-save").onclick=()=>{
+  try{const date=$("#cb-weaning-date").value;if(!date)throw Error("Selecciona la fecha del destete.");breedingSetWeaned(p,date);save();renderBreeding();openChick(id);$("#cb-weaning-message").textContent="Destete registrado.";}
+  catch(err){$("#cb-weaning-message").textContent=err.message;}
+ };
+ $("#cb-weaning-undo").onclick=()=>{if(confirm("¿Anular el destete y volver a incluir al pichón en seguimiento?")){breedingSetWeaned(p,"");save();renderBreeding();openChick(id);}};
  $("#ringChickBtn").style.display=p.ring?"none":"inline-block";
  $("#openChickPigeonBtn").style.display=p.ring?"inline-block":"none";
  go("chickDetail");
@@ -542,7 +620,7 @@ $("#ringChickBtn").onclick=()=>{
 $("#ringFormData").addEventListener("submit",e=>{
  e.preventDefault();const p=byId(currentChickId);if(!p)return;
  p.ring=$("#ringNumber").value.trim();p.ringDate=$("#ringDate").value;p.name=$("#ringName").value.trim()||p.name||"Pichón";p.color=$("#ringColor").value.trim();p.sex=$("#ringSex").value;p.breedingStage="Anillado";
- save();render();renderBreeding();openChick(p.id);
+ save();render();renderBreeding();goBack();openChick(p.id);
 });
 $("#openChickPigeonBtn").onclick=()=>openPigeon(currentChickId);
 
@@ -711,7 +789,7 @@ renderDiseases();
 
 render();renderBreeding();renderHomeBreeding();
 document.addEventListener("visibilitychange", () => {
- if (!document.hidden && currentPage === "inicio") renderHomeBreeding();
+ if(!document.hidden){if(currentPage==="inicio")renderHomeBreeding();else if(currentPage==="cria")renderBreeding();else if(currentPage==="breedingAgenda")renderBreedingAgenda();else if(currentPage==="pairDetail")renderPairDetail();}
 });
 
 // CONCURSOS v0.9: tabla demostrativa basada en captura facilitada por el usuario.
