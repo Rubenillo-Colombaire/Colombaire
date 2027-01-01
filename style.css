@@ -824,3 +824,9 @@ nav .cb-line-icon{width:22px;height:22px;margin:0 auto 3px;color:inherit}
 .cb-finished-pairs{margin:22px 0}
 .cb-finished-pairs summary{font-weight:700;padding:10px 0}
 @media(max-width:600px){.cb-pair-members{grid-template-columns:1fr}.cb-breed-section-head h3{font-size:.91rem}.cb-breed-section-head button{font-size:.8rem;padding:8px 10px}}
+
+/* Edición de parejas: acceso táctil y aviso de conservación de historial */
+.cb-pair-edit-bar{display:flex;justify-content:flex-end;align-items:center;margin:10px 0}
+.cb-pair-edit-bar button{min-height:44px;font-weight:750}
+.cb-pair-edit-note{border:1px solid #c5a368;border-radius:12px;padding:12px 14px;margin:12px 0;background:rgba(195,178,139,.13);font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.cb-pair-edit-note button{display:block;margin-top:8px;min-height:42px}
