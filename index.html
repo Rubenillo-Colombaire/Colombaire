@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=2">
-  <link rel="stylesheet" href="style.css?v=3.5">
+  <link rel="stylesheet" href="style.css?v=3.5-nodrizas">
   <link rel="stylesheet" href="palomar-deportivo.css?v=3">
   <link rel="stylesheet" href="colomboterra/acceso.css?v=2">
   <link rel="stylesheet" href="accesos-ilustrados.css?v=2">
@@ -314,7 +314,7 @@
         </div>
         <button type="button" class="cb-pal-entry" id="cb-pal-entry" data-cb-pal-open=""><span class="cb-pal-entry-trophy" aria-hidden="true">🏆</span><span class="cb-pal-entry-copy"><strong>Palmarés deportivo</strong><small id="cb-pal-entry-count">Consultar o añadir resultados</small></span><span class="cb-pal-entry-chevron" aria-hidden="true">›</span></button>
         <div class="cb-ficha-band">🌿 GENEALOGÍA</div>
-        <div class="parents cb-ficha-parents"><button><small>♂ PADRE</small><b id="d-father"></b></button><button><small>♀ MADRE</small><b id="d-mother"></b></button></div><div class="cb-pal-parent-links"><button type="button" id="cb-pal-parent-father" data-cb-pal-open="" hidden>🏆 Palmarés del padre</button><button type="button" id="cb-pal-parent-mother" data-cb-pal-open="" hidden>🏆 Palmarés de la madre</button></div><button type="button" class="cb-desc-entry cb-desc-entry-approved" id="cb-desc-entry" aria-label="Descendencia: ver hijos, nietos y generaciones"><span class="cb-desc-sr">Descendencia: hijos, nietos y generaciones. <span id="cb-desc-count">Consultar crías y parejas reproductoras</span></span></button>
+        <div class="parents cb-ficha-parents"><button><small>♂ PADRE</small><b id="d-father"></b></button><button><small>♀ MADRE</small><b id="d-mother"></b></button></div><div id="cb-ficha-foster" class="cb-foster-card" hidden></div><div class="cb-pal-parent-links"><button type="button" id="cb-pal-parent-father" data-cb-pal-open="" hidden>🏆 Palmarés del padre</button><button type="button" id="cb-pal-parent-mother" data-cb-pal-open="" hidden>🏆 Palmarés de la madre</button></div><button type="button" class="cb-desc-entry cb-desc-entry-approved" id="cb-desc-entry" aria-label="Descendencia: ver hijos, nietos y generaciones"><span class="cb-desc-sr">Descendencia: hijos, nietos y generaciones. <span id="cb-desc-count">Consultar crías y parejas reproductoras</span></span></button>
       </section>
     </section>
 
@@ -397,20 +397,45 @@
       <div class="stats"><div><b id="pairCount">0</b><small>Parejas activas</small></div><div><b id="eggCount">0</b><small>Huevos</small></div><div><b id="chickCount">0</b><small>Pichones</small></div></div>
       <h3>AVISOS DE CRÍA</h3>
       <div id="breedingAlerts"></div>
-      <h3>PAREJAS ACTIVAS</h3>
+      <div class="cb-breed-section-head"><div><h3>PAREJAS REPRODUCTORAS</h3><small id="cb-reproductoras-count"></small></div><button type="button" class="secondary" id="addBreederPair">＋ Pareja</button></div>
       <div id="pairList"></div>
-      <div id="noPairs" class="empty-state"><span>🕊️</span><b>Aún no hay parejas de cría</b><small>Pulsa ＋ para seleccionar un macho y una hembra de Mi Palomar.</small></div>
+      <div id="noPairs" class="empty-state"><span>🕊️</span><b>Aún no hay parejas reproductoras</b><small>Selecciona palomos de Mi Palomar o introduce sus datos manualmente.</small></div>
+      <div class="cb-breed-section-head cb-nurse-section-head"><div><h3>🥚 NODRIZAS</h3><small id="cb-nodrizas-count"></small></div><button type="button" class="secondary" id="addNursePair">＋ Nodriza</button></div>
+      <div id="nursePairList"></div>
+      <div id="noNurses" class="cb-breed-empty"><b>Sin parejas nodrizas</b><small>Registra las parejas que incubarán las puestas de tus reproductores.</small></div>
+      <details id="finishedPairSection" class="cb-finished-pairs" hidden><summary>Parejas finalizadas <span id="finishedPairCount"></span></summary><div id="finishedPairList"></div></details>
     </section>
 
     <section id="pairForm" class="page">
-      <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2>NUEVA PAREJA</h2><small>Selecciona reproductores de Mi Palomar</small></div></div>
+      <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2>NUEVA PAREJA</h2><small>Mi Palomar o registro manual</small></div></div>
       <form id="newPairForm" class="detail-card form-card">
+        <div class="form-grid cb-pair-top-fields">
+          <label><span>Tipo de pareja</span><select id="pairKind"><option value="reproductora">Reproductora</option><option value="nodriza">Nodriza</option></select></label>
+          <label id="pairCompositionWrap" hidden><span>Composición</span><select id="pairComposition"><option value="mixed">Macho + hembra</option><option value="two-females">Dos hembras</option></select></label>
+          <label><span>Nombre de pareja / departamento (opcional)</span><input id="pairReference" type="text" maxlength="70" placeholder="Ej. Nodriza 1, departamento 5"></label>
+        </div>
+        <div class="cb-pair-members">
+          <fieldset class="cb-pair-member"><legend id="pairMaleLabel">♂ Macho</legend>
+            <div class="cb-pair-source" role="group" aria-label="Origen del primer ejemplar">
+              <button type="button" data-pair-source="Male:loft" aria-pressed="true">Mi Palomar</button><button type="button" data-pair-source="Male:manual" aria-pressed="false">Manual</button>
+            </div>
+            <div id="pairMaleLoft"><label><span>Seleccionar ejemplar</span><select id="pairMale"></select></label></div>
+            <div id="pairMaleManual" class="cb-manual-parent" hidden><label><span>Nombre (opcional)</span><input id="pairMaleName" maxlength="80" placeholder="Ej. Macho nodriza"></label><label><span>Anilla</span><input id="pairMaleRing" maxlength="60" placeholder="Ej. ESP-2024-123456" autocomplete="off"></label><small>Indica al menos el nombre o la anilla.</small></div>
+          </fieldset>
+          <fieldset class="cb-pair-member"><legend id="pairFemaleLabel">♀ Hembra</legend>
+            <div class="cb-pair-source" role="group" aria-label="Origen del segundo ejemplar">
+              <button type="button" data-pair-source="Female:loft" aria-pressed="true">Mi Palomar</button><button type="button" data-pair-source="Female:manual" aria-pressed="false">Manual</button>
+            </div>
+            <div id="pairFemaleLoft"><label><span>Seleccionar ejemplar</span><select id="pairFemale"></select></label></div>
+            <div id="pairFemaleManual" class="cb-manual-parent" hidden><label><span>Nombre (opcional)</span><input id="pairFemaleName" maxlength="80" placeholder="Ej. Hembra nodriza"></label><label><span>Anilla</span><input id="pairFemaleRing" maxlength="60" placeholder="Ej. ESP-2024-654321" autocomplete="off"></label><small>Indica al menos el nombre o la anilla.</small></div>
+          </fieldset>
+        </div>
+        <p class="cb-pair-hint">Los ejemplares manuales quedan registrados únicamente en la pareja; no se añaden a Mi Palomar.</p>
         <div class="form-grid">
-          <label><span>♂ Macho</span><select id="pairMale" required></select></label>
-          <label><span>♀ Hembra</span><select id="pairFemale" required></select></label>
           <label><span>Fecha de emparejamiento</span><input id="pairDate" type="date"></label>
           <label><span>Estado</span><select id="pairStatus"><option>Activa</option><option>Descanso</option><option>Finalizada</option></select></label>
         </div>
+        <p id="pairFormError" class="cb-pair-error" role="alert" hidden></p>
         <div class="form-actions"><button type="button" class="secondary" data-go="cria">Cancelar</button><button class="primary" type="submit">Crear pareja</button></div>
       </form>
     </section>
@@ -418,11 +443,13 @@
     <section id="pairDetail" class="page">
       <div class="title-row"><button class="back app-back" data-go="cria">‹</button><div><h2 id="pairTitle">PAREJA</h2><small id="pairSubtitle"></small></div><button id="newClutchBtn" class="plus">＋ Puesta</button></div>
       <div id="pairParents" class="pair"></div>
+      <div class="cb-pair-detail-state" id="pairDetailState"><label><span>Estado de la pareja</span><select id="pairDetailStatus"><option>Activa</option><option>Descanso</option></select></label></div>
       <div class="pair-actions"><button id="newClutchBtn2" class="primary">🥚 Registrar puesta</button><button id="finishPairBtn" class="secondary">Finalizar pareja</button></div>
-      <h3>HISTORIAL DE PUESTAS</h3>
-      <div id="clutchList"></div>
-      <h3>PICHONES DE ESTA PAREJA</h3>
-      <div id="pairChicks"></div>
+      <div id="pairReproContent"><h3>HISTORIAL DE PUESTAS</h3><div id="clutchList"></div><h3>PICHONES DE ESTA PAREJA</h3><div id="pairChicks"></div></div>
+      <div id="pairNurseContent" hidden>
+        <div class="cb-nurse-summary"><div><strong id="nurseEggCount">0</strong><small>Huevos recibidos</small></div><div><strong id="nursePendingCount">0</strong><small>Pendientes potenciales</small></div><div><strong id="nurseBirthCount">0</strong><small>Pichones nacidos</small></div></div>
+        <h3>PUESTAS RECIBIDAS</h3><p class="cb-pair-hint">Estas puestas permanecen vinculadas a sus progenitores biológicos. Pulsa una para consultar sus huevos o registrar un nacimiento.</p><div id="nurseReceivedList"></div>
+      </div>
     </section>
 
     <section id="clutchForm" class="page">
@@ -443,6 +470,7 @@
           </div>
           <small class="field-note">Si no hay segundo huevo, deja la fecha vacía.</small>
         </div>
+        <div class="cb-foster-card"><h3>🥚 Incubación</h3><label><span>Pareja nodriza (opcional)</span><select id="clutchFoster"><option value="">Con los padres biológicos</option></select></label><small>Selecciona una nodriza para toda la puesta o asígnala más adelante.</small></div>
         <div class="prediction" id="hatchPrediction">La app calculará la fecha orientativa de eclosión.</div>
         <div class="form-actions"><button type="button" class="secondary" data-go="pairDetail">Cancelar</button><button class="primary" type="submit">Guardar puesta</button></div>
       </form>
@@ -451,12 +479,19 @@
     <section id="clutchDetail" class="page">
       <div class="title-row"><button class="back app-back" data-go="pairDetail">‹</button><div><h2>DETALLE DE PUESTA</h2><small id="clutchDetailSub"></small></div></div>
       <div id="clutchInfo" class="detail-card"></div>
+      <section id="clutchFosterCard" class="cb-foster-card" aria-label="Incubación de la puesta">
+        <h3>🥚 PAREJA QUE INCUBA</h3><div id="clutchFosterNow"></div>
+        <label><span>Trasladar la puesta completa a</span><select id="clutchFosterSelect"></select></label>
+        <button type="button" class="primary" id="saveFosterBtn">Guardar asignación</button>
+        <button type="button" class="secondary" id="openFosterPairBtn" hidden>Ver pareja nodriza</button>
+        <p id="clutchFosterMessage" class="cb-pair-hint" role="status"></p><div id="clutchFosterHistory"></div>
+      </section>
       <h3>HUEVOS</h3><div id="eggList"></div>
       <div class="pair-actions"><button id="registerBirthBtn" class="primary">🐣 Registrar nacimiento</button></div>
     </section>
 
     <section id="birthForm" class="page">
-      <div class="title-row"><button class="back app-back" data-go="clutchDetail">‹</button><div><h2>REGISTRAR NACIMIENTO</h2><small>El pichón quedará vinculado a sus padres</small></div></div>
+      <div class="title-row"><button class="back app-back" data-go="clutchDetail">‹</button><div><h2>REGISTRAR NACIMIENTO</h2><small>El pichón quedará vinculado a sus padres biológicos</small></div></div>
       <form id="newBirthForm" class="detail-card form-card">
         <div class="form-grid">
           <label><span>Fecha de nacimiento</span><input id="birthDate" type="date" required></label>
@@ -467,6 +502,7 @@
           <div class="cb-pelaje-panel" hidden><div class="cb-pelaje-options"></div></div></div>
           <label><span>Anilla</span><input id="birthRing" placeholder="Puede añadirse después"></label>
         </div>
+        <div id="birthFosterInfo" class="cb-foster-card" hidden></div>
         <div class="prediction">Al guardar, quedará registrado como <b>pichón en seguimiento</b>. Al anillarlo completará su identidad en Mi Palomar.</div>
         <div class="form-actions"><button type="button" class="secondary" data-go="clutchDetail">Cancelar</button><button class="primary" type="submit">Guardar pichón</button></div>
       </form>
@@ -619,9 +655,9 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&closed)splash.remove();});
 })();
 </script>
-<script src="cria-resumen.js?v=1"></script>
+<script src="cria-resumen.js?v=2"></script>
 <script src="palomar-deportivo.js?v=4"></script>
-<script src="app.js?v=3.9-palmares"></script>
+<script src="app.js?v=4.0-nodrizas"></script>
 <script>if(new URLSearchParams(location.search).get("vista")==="mis-concursos"){go("concursos",{replace:true});history.replaceState(null,"",location.pathname);}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>document.addEventListener("DOMContentLoaded",function(){
@@ -716,7 +752,7 @@ initialize();
  </div>
  <script>
  (() => {
-   const CURRENT='1.0r';
+   const CURRENT='1.0s';
    const AUTO_ATTEMPT='colombaire_auto_update_attempt';
    const banner=document.getElementById('cb-update-banner');
    const message=document.getElementById('cb-update-message');
@@ -861,3 +897,4 @@ window.addEventListener('DOMContentLoaded',async()=>{
 <style id="v33-gps-only">#cb-sky-locate{background:linear-gradient(175deg,#376b55 0%,#24513f 49%,#153d31 50%,#153d31 100%)!important;color:#f4e4bf!important;border:1px solid #b6a477!important;gap:10px!important;}#cb-sky-locate::before{content:"";display:inline-block;width:24px;height:28px;flex:0 0 24px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20fill%3D%22%23f4e4bf%22%20fill-rule%3D%22evenodd%22%20d%3D%22M12%201a9%209%200%200%200-9%209c0%205%209%2013%209%2013s9-8%209-13a9%209%200%200%200-9-9Zm0%205a4%204%200%201%200%200%208%204%204%200%200%200%200-8Z%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;}#cb-sky-locate img,#cb-sky-locate svg{display:none!important;}</style>
 
 <script id="v35-frame-fit">(()=>{const f=document.getElementById('cb-v21-frame');if(!f)return;let last=0;window.addEventListener('message',e=>{if(e.source!==f.contentWindow||e.data?.type!=='cb-v27-height'||(location.protocol!=='file:'&&e.origin!==location.origin))return;const h=Math.ceil(Number(e.data.height));if(h>=300&&h<=12000&&Math.abs(h-last)>2){last=h;f.style.setProperty('height',h+'px','important')}});f.addEventListener('load',()=>{last=0;f.contentWindow.postMessage({type:'cb-v27-measure'},location.protocol==='file:'?'*':location.origin)});})();</script>
+
