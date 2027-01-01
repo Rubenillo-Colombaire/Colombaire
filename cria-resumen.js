@@ -71,7 +71,7 @@ function breedingOverview(pairs, pigeons, settings, today = localDateKey()) {
         const date = incubationDue(egg);
         if (date && started(egg.date)) possible.push({pair, clutch, index, eggNumber: eggIndex + 1, date});
       }
-      if (!activeIds.has(pair.id) && !activeIds.has(clutch.fosterPairId)) continue;
+      if (!activeIds.has(pair.id) && !activeIds.has(clutch.fosterPairId) && !pair.replacedBy && !pairs.some(p=>p.id===clutch.fosterPairId&&p.replacedBy)) continue;
       const births = Math.max(Number(clutch.births) || 0, birthsByClutch.get(clutch.id) || 0);
       // Las puestas anteriores registraban nacimientos por puesta, sin identificar el huevo.
       possible.sort((a, b) => a.date.localeCompare(b.date));
@@ -140,4 +140,52 @@ function breedingAssignFoster(pairs, pair, clutch, nextId, today = localDateKey(
   clutch.fosterHistory = Array.isArray(clutch.fosterHistory) ? clutch.fosterHistory : [];
   clutch.fosterHistory.push({from:prior,to:next,date:today});
   return true;
+}
+
+// A pair that has already produced or received clutches is historical evidence.
+// Replacing one of its members or its role starts a new pair without rewriting it.
+function breedingPairHasHistory(pair,pairs,pigeons) {
+  if (!pair) return false;
+  return !!((pair.clutches||[]).length ||
+    pigeons.some(b=>b.sourcePairId===pair.id||b.fosterPairId===pair.id) ||
+    pairs.some(p=>(p.clutches||[]).some(c=>c.fosterPairId===pair.id||
+      (Array.isArray(c.fosterHistory)&&c.fosterHistory.some(h=>h.from===pair.id||h.to===pair.id)))));
+}
+function breedingPairMemberChanged(previous,next,side) {
+  const priorId=previous[side+"Id"]||"",nextId=next[side+"Id"]||"";
+  if(priorId||nextId)return priorId!==nextId;
+  const before=previous[side+"Manual"]||previous[side+"Snapshot"]||{};
+  const after=next[side+"Manual"]||next[side+"Snapshot"]||{};
+  const normalizeRing=r=>String(r||"").toUpperCase().replace(/[^\p{L}\p{N}]/gu,"");
+  const normalizeName=n=>String(n||"").trim().toLocaleLowerCase("es");
+  const oldRing=normalizeRing(before.ring),newRing=normalizeRing(after.ring);
+  if(oldRing||newRing)return oldRing!==newRing;
+  return normalizeName(before.name)!==normalizeName(after.name);
+}
+function breedingPairChanged(previous,next) {
+  return (previous.kind||"reproductora")!==(next.kind||"reproductora")||
+    (previous.firstSex||"Macho")!==(next.firstSex||"Macho")||
+    breedingPairMemberChanged(previous,next,"male")||
+    breedingPairMemberChanged(previous,next,"female");
+}
+function breedingEditPending(pair,pairs) {
+  const records=breedingIsFoster(pair)?breedingFosterAssignments(pairs,pair.id):
+    (pair.clutches||[]).filter(c=>!c.fosterPairId).map(clutch=>({clutch}));
+  return breedingFosterCounts(records).pending;
+}
+function breedingApplyPairEdit(pairs,pigeons,pairId,draft,newId,today=localDateKey()) {
+  const previous=pairs.find(p=>p.id===pairId);
+  if(!previous)throw Error("La pareja ya no está disponible.");
+  if(previous.replacedBy)throw Error("Esta pareja conserva un historial cerrado. Edita su pareja nueva.");
+  const split=breedingPairChanged(previous,draft)&&breedingPairHasHistory(previous,pairs,pigeons);
+  const fields={...draft};delete fields.id;delete fields.clutches;
+  if(!split){Object.assign(previous,fields);return {pair:previous,replaced:false};}
+  if(!newId||pairs.some(p=>p.id===newId))throw Error("No se pudo crear la nueva pareja.");
+  const date=fields.date&&fields.date!==previous.date?fields.date:today;
+  const next={...fields,id:newId,date,clutches:[],replacesPairId:previous.id};
+  previous.status="Finalizada";
+  previous.replacedOn=today;
+  previous.replacedBy=next.id;
+  pairs.unshift(next);
+  return {pair:next,replaced:true};
 }
