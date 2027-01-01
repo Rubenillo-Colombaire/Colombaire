@@ -830,3 +830,43 @@ nav .cb-line-icon{width:22px;height:22px;margin:0 auto 3px;color:inherit}
 .cb-pair-edit-bar button{min-height:44px;font-weight:750}
 .cb-pair-edit-note{border:1px solid #c5a368;border-radius:12px;padding:12px 14px;margin:12px 0;background:rgba(195,178,139,.13);font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
 .cb-pair-edit-note button{display:block;margin-top:8px;min-height:42px}
+
+/* Agenda de cría: fechas, tareas y disponibilidad de nodrizas */
+#breedingAgenda [hidden],#cria [hidden],#pairDetail [hidden],#chickDetail [hidden],#clutchDetail [hidden]{display:none!important}
+.cb-breed-agenda-access{display:flex;width:100%;align-items:center;text-align:left;gap:12px;padding:14px 16px;margin:14px 0;border-radius:14px;border:1px solid #8b9b81;background:linear-gradient(120deg,#385844,#4b6c4c);color:#fff!important;box-shadow:0 3px 12px #203c2e20}
+.cb-breed-agenda-access>span:nth-child(2){flex:1;min-width:0}
+.cb-breed-agenda-access b,.cb-breed-agenda-access small{display:block;color:inherit}
+.cb-breed-agenda-access b{font-size:1.04rem}
+.cb-breed-agenda-access small{font-size:.77rem;line-height:1.4;margin-top:3px;opacity:.88}
+.cb-agenda-access-icon{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;background:#ffffff20;border-radius:12px;font-size:1.45rem}
+.cb-breed-agenda-access>strong{font-size:1.7rem}
+.cb-agenda-metrics,.cb-nurse-availability{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:14px 0 18px}
+.cb-agenda-metrics>div,.cb-nurse-availability>div{border:1px solid #aebda688;border-radius:12px;background:#ffffffa8;padding:12px 4px;text-align:center;color:#284f38}
+.cb-agenda-metrics b,.cb-nurse-availability b{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums}
+.cb-agenda-metrics small,.cb-nurse-availability small{display:block;font-size:.71rem;line-height:1.25}
+.cb-nurse-availability{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cb-nurse-availability>div:nth-child(2){color:#865611;border-color:#deb578;background:#fff2d6}
+.cb-nurse-availability>div:nth-child(3){color:#5d645e}
+.cb-agenda-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:650;margin:12px 0}
+.cb-agenda-filter select{flex:1;max-width:230px;border:1px solid #a9b5a7;border-radius:9px;padding:10px;background:transparent;color:inherit;font:inherit}
+.cb-agenda-group{margin:18px 0 10px}
+.cb-agenda-group h4{font-size:.81rem;text-transform:uppercase;letter-spacing:.035em;margin:12px 0 7px;opacity:.8}
+.cb-agenda-task{display:flex;align-items:center;width:100%;gap:10px;text-align:left;color:inherit;font:inherit;padding:12px 10px;margin:6px 0;border:1px solid #9cac9a66;border-radius:12px;background:rgba(255,255,255,.55);min-height:62px}
+.cb-agenda-task.cb-agenda-urgent{border-left:4px solid #b75a45}
+.cb-agenda-task.cb-agenda-due{border-left:4px solid #c8a05b}
+.cb-agenda-task.cb-agenda-future{border-left:4px solid #6c9074}
+.cb-agenda-task-icon{flex-shrink:0;display:grid;place-items:center;background:rgba(106,139,112,.14);width:36px;height:36px;border-radius:10px;font-size:1.1rem}
+.cb-agenda-task-main{flex:1;min-width:0;overflow-wrap:anywhere}
+.cb-agenda-task-main b,.cb-agenda-task-main small{display:block;line-height:1.35}
+.cb-agenda-task-main b{font-size:.89rem}
+.cb-agenda-task-main small{font-size:.75rem;opacity:.8;margin-top:3px}
+.cb-agenda-task-date{flex-shrink:0;max-width:87px;text-align:right;font-size:.69rem;line-height:1.4}
+.cb-agenda-task-date b,.cb-agenda-task-date small{display:block;font-size:inherit}
+.cb-pair-agenda{margin:18px 0}
+.cb-nurse-occupancy{font-size:.72rem;font-weight:750;border-radius:999px;padding:4px 8px;white-space:normal}
+.cb-nurse-occupancy.free{background:#dceee0;color:#285d37}.cb-nurse-occupancy.occupied{background:#ffedc8;color:#825411}.cb-nurse-occupancy.inactive{background:#e5e7e5;color:#535d53}
+.cb-nurse-state-card{border:1px solid #bba16c88;border-radius:12px;padding:12px;margin:12px 0}
+.cb-nurse-state-card b,.cb-nurse-state-card small{display:block;line-height:1.5}
+#cb-incubation-control>small{display:block;margin-top:8px;line-height:1.45}
+#cb-weaning-card input{width:100%;padding:10px;border:1px solid #9fa99a;border-radius:9px;background:transparent;color:inherit;font:inherit}
+@media(max-width:410px){.cb-agenda-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.cb-agenda-task{gap:7px;padding:10px 8px}.cb-agenda-task-icon{width:30px;height:30px}.cb-agenda-task-date{max-width:74px}}
