@@ -293,7 +293,7 @@ function renderBreeding(){
  $("#finishedPairList").innerHTML=finished.map(card).join("");
  document.querySelectorAll("[data-pair]").forEach(x=>{x.onclick=()=>openPair(x.dataset.pair);x.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();x.click();}}});
 }
-let pairModes={Male:"loft",Female:"loft"};
+let pairModes={Male:"loft",Female:"loft"},editingPairId=null,pairFormFirstSex="Macho";
 function setPairMode(slot,mode){
  pairModes[slot]=mode;
  const loft=mode==="loft";
@@ -304,34 +304,67 @@ function setPairMode(slot,mode){
  $("#pairFormError").hidden=true;
 }
 function firstPairSex(){return $("#pairKind").value==="nodriza"&&$("#pairComposition").value==="two-females"?"Hembra":"Macho";}
+function originalPairMember(slot,sex){
+ const old=pairById(editingPairId),side=slot.toLowerCase(),id=old?.[side+"Id"]||"";
+ if(!id)return null;
+ const oldSex=side==="male"?(old.firstSex||"Macho"):"Hembra";
+ if(oldSex!==sex)return null;
+ return {id,bird:breedingMember(old,side,pigeons)||{name:"Ejemplar anterior",ring:"",sex}};
+}
 function fillPairChoices(){
  const nurse=$("#pairKind").value==="nodriza";
  $("#pairCompositionWrap").hidden=!nurse;
  if(!nurse)$("#pairComposition").value="mixed";
  const firstSex=firstPairSex();
+ if(firstSex!==pairFormFirstSex){
+  for(const suffix of ["","Name","Ring"])$(`#pairMale${suffix}`).value="";
+  pairFormFirstSex=firstSex;
+ }
  $("#pairMaleLabel").textContent=firstSex==="Hembra"?"♀ Hembra 1":"♂ Macho";
  $("#pairFemaleLabel").textContent=firstSex==="Hembra"?"♀ Hembra 2":"♀ Hembra";
  for(const [slot,sex] of [["Male",firstSex],["Female","Hembra"]]){
-  const select=$(`#pair${slot}`), old=select.value;
+  const select=$(`#pair${slot}`),old=select.value;
   select.replaceChildren(new Option(`Seleccionar ${sex.toLowerCase()}`,""));
   pigeons.filter(b=>b.sex===sex&&(b.status||"Activo")==="Activo").forEach(b=>select.add(new Option(breedingMemberLabel(b,"Sin nombre",true),b.id)));
+  const prior=originalPairMember(slot,sex);
+  if(prior&&!Array.from(select.options).some(o=>o.value===prior.id))select.add(new Option(breedingMemberLabel(prior.bird,"Ejemplar anterior",true)+" · Actual de la pareja",prior.id));
   if(Array.from(select.options).some(o=>o.value===old))select.value=old;
  }
 }
-function openPairForm(kind="reproductora"){
- $("#newPairForm").reset();$("#pairKind").value=kind;$("#pairComposition").value="mixed";$("#pairDate").value=localDateKey();$("#pairStatus").value="Activa";
- fillPairChoices();
- for(const slot of ["Male","Female"]){$(`#pair${slot}`).value="";setPairMode(slot,kind==="nodriza"?"manual":"loft");}
+function openPairForm(kind="reproductora",pairId=null){
+ const old=pairId?pairById(pairId):null;
+ if(pairId&&(!old||old.replacedBy))return;
+ editingPairId=old?.id||null;
+ $("#newPairForm").reset();$("#pairKind").value=old?.kind||kind;$("#pairComposition").value=old?.firstSex==="Hembra"?"two-females":"mixed";
+ $("#pairDate").value=old?old.date||"":localDateKey();$("#pairStatus").value=old?.status||"Activa";$("#pairReference").value=old?.reference||"";
+ $("#pairFormTitle").textContent=old?"EDITAR PAREJA":"NUEVA PAREJA";
+ $("#pairFormSubtitle").textContent=old?"Cambia el tipo, los ejemplares o sus datos":"Mi Palomar o registro manual";
+ $("#pairFormSubmit").textContent=old?"Guardar cambios":"Crear pareja";
+ const hasHistory=old&&breedingPairHasHistory(old,pairs,pigeons);
+ $("#pairEditHint").hidden=!hasHistory;
+ $("#pairEditHint").textContent=hasHistory?"Se conserva el historial: si cambias de ejemplar o de tipo de pareja, la anterior quedará finalizada y se creará otra pareja. Si no cambias la fecha, la nueva empezará hoy. Las puestas y los pichones continuarán vinculados a la anterior.":"";
+ pairFormFirstSex=firstPairSex();fillPairChoices();
+ for(const slot of ["Male","Female"]){
+  const side=slot.toLowerCase(),bird=old?breedingMember(old,side,pigeons):null;
+  const mode=old?(old[side+"Id"]?"loft":"manual"):(kind==="nodriza"?"manual":"loft");
+  $(`#pair${slot}`).value=old?.[side+"Id"]||"";
+  $(`#pair${slot}Name`).value=mode==="manual"?bird?.name||"":"";
+  $(`#pair${slot}Ring`).value=mode==="manual"?bird?.ring||"":"";
+  setPairMode(slot,mode);
+ }
  go("pairForm");
 }
 $("#addPair").onclick=()=>openPairForm();$("#addBreederPair").onclick=()=>openPairForm();$("#addNursePair").onclick=()=>openPairForm("nodriza");
+$("#editPairBtn").onclick=()=>{const p=pairById(currentPairId);if(p)openPairForm(p.kind||"reproductora",p.id);};
 $("#pairKind").onchange=fillPairChoices;$("#pairComposition").onchange=fillPairChoices;
 document.querySelectorAll("[data-pair-source]").forEach(b=>b.onclick=()=>setPairMode(...b.dataset.pairSource.split(":")));
 function readPairMember(slot,sex){
  if(pairModes[slot]==="loft"){
-  const b=byId($(`#pair${slot}`).value);
-  if(!b||b.sex!==sex||(b.status||"Activo")!=="Activo")throw Error("Selecciona un ejemplar de Mi Palomar.");
-  return {id:b.id,manual:null,snapshot:{name:b.name||"",ring:b.ring||"",sex:b.sex,color:b.color||"",owner:b.owner||""}};
+  const id=$(`#pair${slot}`).value,b=byId(id),prior=originalPairMember(slot,sex);
+  const valid=b&&b.sex===sex&&(b.status||"Activo")==="Activo";
+  if(!valid&&(!prior||prior.id!==id))throw Error("Selecciona un ejemplar de Mi Palomar.");
+  const bird=valid?b:prior.bird;
+  return {id,manual:null,snapshot:{name:bird.name||"",ring:bird.ring||"",sex,color:bird.color||"",owner:bird.owner||""}};
  }
  const name=$(`#pair${slot}Name`).value.trim(),ring=$(`#pair${slot}Ring`).value.trim();
  if(!name&&!ring)throw Error("Indica el nombre o la anilla de ambos ejemplares.");
@@ -344,8 +377,21 @@ $("#newPairForm").addEventListener("submit",e=>{
   const normalize=r=>String(r||"").toUpperCase().replace(/[^\p{L}\p{N}]/gu,"");
   const a=normalize((male.manual||male.snapshot).ring),b=normalize((female.manual||female.snapshot).ring);
   if((male.id&&male.id===female.id)||(a&&a===b))throw Error("Los dos ejemplares deben ser distintos.");
-  pairs.unshift({id:makeId("pair"),kind,firstSex,reference:$("#pairReference").value.trim(),maleId:male.id,femaleId:female.id,maleManual:male.manual,femaleManual:female.manual,maleSnapshot:male.snapshot,femaleSnapshot:female.snapshot,date:$("#pairDate").value,status:$("#pairStatus").value,clutches:[]});
-  save();renderBreeding();goBack();
+  const draft={kind,firstSex,reference:$("#pairReference").value.trim(),maleId:male.id,femaleId:female.id,maleManual:male.manual,femaleManual:female.manual,maleSnapshot:male.snapshot,femaleSnapshot:female.snapshot,date:$("#pairDate").value,status:$("#pairStatus").value};
+  if(editingPairId){
+   const old=pairById(editingPairId);
+   if(!old)throw Error("La pareja ya no está disponible.");
+   if(breedingPairChanged(old,draft)&&breedingPairHasHistory(old,pairs,pigeons)){
+    const pending=breedingEditPending(old,pairs);
+    const warning=pending?" Hay "+pending+" huevo(s) potencialmente pendientes a cargo de la pareja anterior; seguirán vinculados a ella. Revisa su incubación.":"";
+    if(!confirm("La pareja anterior tiene historial. Se finalizará y se creará la modificada sin cambiar las puestas ni la genealogía."+warning+" ¿Continuar?"))return;
+   }
+   const result=breedingApplyPairEdit(pairs,pigeons,editingPairId,draft,makeId("pair"));
+   editingPairId=null;save();openBreedingPath(result.pair.id);
+  }else{
+   pairs.unshift({id:makeId("pair"),...draft,clutches:[]});
+   save();renderBreeding();goBack();
+  }
  }catch(err){$("#pairFormError").textContent=err.message;$("#pairFormError").hidden=false;}
 });
 function openBreedingPath(id,clutchId=""){
@@ -362,6 +408,18 @@ function renderPairDetail(){
  $("#pairTitle").textContent=p.reference||breedingPairLabel(p,pigeons,false);
  $("#pairSubtitle").textContent=`${nurse?"Nodriza":"Reproductora"} · Desde ${fmtDate(p.date)} · ${p.status||"Activa"}`;
  $("#pairParents").innerHTML=breedingParentsMarkup(p);
+ $("#editPairBtn").hidden=!!p.replacedBy;
+ const relatedId=p.replacedBy||p.replacesPairId;
+ const note=$("#pairReplacementNote");note.hidden=!relatedId;note.replaceChildren();
+ if(relatedId){
+  const text=document.createElement("div");
+  text.textContent=p.replacedBy?"Pareja anterior · Historial conservado"+(p.replacedOn?" · "+fmtDate(p.replacedOn):"")+". Las puestas y nacimientos anteriores permanecen aquí.":"Pareja creada al modificar una anterior. Su historial anterior permanece por separado.";
+  note.append(text);
+  if(pairById(relatedId)){
+   const btn=document.createElement("button");btn.type="button";btn.className="secondary";btn.textContent=p.replacedBy?"Ver nueva pareja ›":"Ver pareja anterior ›";btn.onclick=()=>openBreedingPath(relatedId);note.append(btn);
+  }
+ }
+
  $("#pairDetailState").hidden=finished;$("#pairDetailStatus").value=p.status==="Descanso"?"Descanso":"Activa";
  $("#newClutchBtn").hidden=nurse||finished;$("#newClutchBtn2").hidden=nurse||finished;$("#finishPairBtn").hidden=finished;
  $("#pairReproContent").hidden=nurse;$("#pairNurseContent").hidden=!nurse;
